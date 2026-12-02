@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SSH to GCP Compute Engine instances by name, through IAP | hop</title>
+<meta name="description" content="Find Compute Engine instances across your GCP projects by name, and open a shell through IAP with gcloud. No external IP, no bastion. Experimental, next to AWS.">
+<link rel="canonical" href="https://morganseznec.github.io/hop/gcp-iap-ssh.html">
+<meta name="theme-color" content="#070b14" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f7faf9" media="(prefers-color-scheme: light)">
+<meta property="og:title" content="SSH to GCP Compute Engine instances by name, through IAP | hop">
+<meta property="og:description" content="Find Compute Engine instances across your GCP projects by name, and open a shell through IAP with gcloud. No external IP, no bastion. Experimental, next to AWS.">
+<meta property="og:site_name" content="hop">
+<meta property="og:url" content="https://morganseznec.github.io/hop/gcp-iap-ssh.html">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://morganseznec.github.io/hop/og.png?v=2">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="hop: every EC2 instance, one hop away">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://morganseznec.github.io/hop/og.png?v=2">
+<link rel="icon" href="logo-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="guide.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "@id": "https://morganseznec.github.io/hop/gcp-iap-ssh.html#article",
+      "headline": "Compute Engine shells through IAP, by instance name",
+      "description": "Find Compute Engine instances across your GCP projects by name, and open a shell through IAP with gcloud. No external IP, no bastion. Experimental, next to AWS.",
+      "url": "https://morganseznec.github.io/hop/gcp-iap-ssh.html",
+      "dateModified": "2026-12-02",
+      "inLanguage": "en",
+      "image": "https://morganseznec.github.io/hop/og.png",
+      "author": {
+        "@type": "Person",
+        "name": "Morgan Seznec",
+        "url": "https://github.com/morganseznec"
+      },
+      "about": {
+        "@id": "https://morganseznec.github.io/hop/#app"
+      },
+      "isPartOf": {
+        "@type": "WebSite",
+        "name": "hop",
+        "url": "https://morganseznec.github.io/hop/"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "hop",
+          "item": "https://morganseznec.github.io/hop/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "GCP through IAP",
+          "item": "https://morganseznec.github.io/hop/gcp-iap-ssh.html"
+        }
+      ]
+    }
+  ]
+}
+</script>
+</head>
+<body>
+
+<div class="sky" aria-hidden="true"><div class="blob a"></div><div class="blob b"></div></div>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./" aria-label="hop home">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="logo-dark.svg">
+        <img src="logo-light.svg" alt="hop" width="87" height="28">
+      </picture>
+    </a>
+    <nav class="links" aria-label="Main">
+      <a class="opt" href="./#features">Features</a>
+      <a class="opt" href="./#guides">Guides</a>
+      <a class="opt" href="./#install">Install</a>
+      <a class="opt" href="https://github.com/morganseznec/hop/blob/main/docs/reference.md">Docs</a>
+      <a class="gh" href="https://github.com/morganseznec/hop" aria-label="hop on GitHub">
+        <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+        GitHub
+      </a>
+    </nav>
+  </div>
+</header>
+
+<main class="guide">
+  <article class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="./">hop</a> / <a href="./#guides">Guides</a> / GCP through IAP</nav>
+    <p class="eyebrow">Guide</p>
+    <h1>Compute Engine shells through IAP, by instance name</h1>
+    <p class="lead"><code>gcloud compute ssh</code> needs the project and the zone of the instance. hop lists the Compute Engine instances of your GCP projects next to your EC2 instances, finds one by name, and opens the shell through IAP: no external IP, no bastion. GCP support is experimental.</p>
+
+    <h2>The usual way</h2>
+<div class="block"><pre id="c18">gcloud compute ssh acme-tools --project acme-shop-prod --zone europe-west1-b --tunnel-through-iap</pre><button class="copy" type="button" data-copy="#c18" aria-label="Copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button></div>
+    <p>The project and the zone come first. With twenty projects, finding them is most of the work.</p>
+    <h2>Turn it on</h2>
+    <p>In hop's configuration, <code>~/.config/hop/config.yaml</code>:</p>
+<div class="block"><pre id="c19"><span class="t-d"># Every project gcloud's account can see, or a list; glob patterns allowed.</span>
+gcp_projects: ["*"]</pre><button class="copy" type="button" data-copy="#c19" aria-label="Copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button></div>
+    <p>hop uses the Google Cloud CLI and its active account (<code>gcloud auth login</code>).</p>
+    <h2>With hop</h2>
+<div class="block"><pre id="c20">hop acme-tools           <span class="t-d">   # a shell through IAP, wherever the instance is</span>
+hop ls -p gcp            <span class="t-d">   # only the GCP instances</span>
+hop ls -p 'gcp:shop-*'   <span class="t-d">   # those of some projects</span></pre><button class="copy" type="button" data-copy="#c20" aria-label="Copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button></div>
+    <p>GCP instances show up as <code>gcp:&lt;project&gt;</code>, in their zone, in the same list as the EC2 instances, and are searched the same way: by name, words of a name or private IP. An unambiguous match connects; anything else opens the picker or asks. Before a shell, hop reads the instance again when the inventory is more than a minute old.</p>
+    <h2>What works, and what does not yet</h2>
+    <div class="table"><table>
+      <thead><tr><th></th><th>AWS</th><th>GCP (experimental)</th></tr></thead>
+      <tbody>
+        <tr><td>Search across accounts or projects</td><td>yes</td><td>yes</td></tr>
+        <tr><td>Shell</td><td>Session Manager</td><td><code>gcloud compute ssh --tunnel-through-iap</code></td></tr>
+        <tr><td>Session logging check</td><td>yes</td><td>no: GCP does not record shell sessions</td></tr>
+        <tr><td><code>run</code>, <code>tunnel</code>, <code>push</code>, <code>pull</code>, ssh by name</td><td>yes</td><td>not yet: hop prints the gcloud command instead</td></tr>
+      </tbody>
+    </table></div>
+    <h2>What it needs</h2>
+    <ul>
+      <li>The <a href="https://cloud.google.com/sdk/docs/install">Google Cloud CLI</a>, signed in.</li>
+      <li><code>compute.instances.list</code> on the projects (and the right to list projects, for <code>"*"</code>), and <code>compute.instances.get</code>. A project where Compute Engine is off, or whose instances you may not list, is skipped.</li>
+      <li>What <code>gcloud compute ssh --tunnel-through-iap</code> needs: the IAP-secured Tunnel User role, a firewall rule that lets IAP (<code>35.235.240.0/20</code>) reach port 22, and OS Login or project SSH keys.</li>
+    </ul>
+    <h2>Good to know</h2>
+    <ul>
+      <li>With <code>transcript: require</code>, hop refuses GCP shells, since nothing records them.</li>
+      <li>The Docker image has no Google Cloud CLI: GCP needs hop installed on the machine.</li>
+      <li>Azure is not supported. Say what you need in <a href="https://github.com/morganseznec/hop/discussions/19">the GCP and Azure discussion</a>: that decides how far this goes.</li>
+    </ul>
+
+    <div class="cta">
+      <h2>Install hop</h2>
+      <p>One binary for macOS, Linux and Windows. It needs the Session Manager plugin, which the Homebrew cask installs with it.</p>
+      <div class="block" style="text-align:left;max-width:520px;margin:0 auto 22px"><pre id="cta-cmd">brew install --cask morganseznec/tap/hop-cli</pre><button class="copy" type="button" data-copy="#cta-cmd" aria-label="Copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button></div>
+      <div class="actions">
+        <a class="btn primary" href="./#install">Every way to install</a>
+        <a class="btn" href="https://github.com/morganseznec/hop">Read the docs</a>
+      </div>
+    </div>
+
+    <section class="related" aria-labelledby="related-h">
+      <h2 id="related-h">Other guides</h2>
+      <ul>
+<li><a href="ssh-over-ssm.html">SSH, scp and rsync through Session Manager, by instance name<span>Use ssh, scp, rsync and VS Code Remote-SSH on EC2 through AWS SSM Session Manager, by instance name instead of instance ID. No bastion, no open port 22.</span></a></li>
+<li><a href="rds-tunnel-ssm.html">Reach RDS and private hosts through Session Manager port forwarding<span>Reach a private RDS database or internal service from your laptop through AWS SSM port forwarding, by the name of an EC2 instance. No bastion, no SSH keys.</span></a></li>
+<li><a href="ssm-start-session-by-name.html">aws ssm start-session, by instance name<span>aws ssm start-session needs an instance ID, a profile and a region. hop finds the EC2 instance by name across every AWS profile and opens the same shell.</span></a></li>
+<li><a href="hop-vs-aws-gate.html">hop and aws-gate, side by side<span>How hop compares with aws-gate, aws-ssm-tools, taws and aws ssm start-session for reaching EC2 through Session Manager: what each one does well.</span></a></li>
+<li><a href="s3-buckets-all-accounts.html">S3 buckets across every AWS account, from one command<span>List the S3 buckets of every AWS profile in one place, find a file in a bucket, and download or upload it without naming the account or the region.</span></a></li>
+      </ul>
+    </section>
+  </article>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>&copy; Morgan Seznec. MIT license. Examples use fictional accounts.</span>
+    <nav aria-label="Footer">
+      <a href="./">Home</a>
+      <a href="https://github.com/morganseznec/hop">GitHub</a>
+      <a href="https://github.com/morganseznec/hop/releases">Releases</a>
+      <a href="https://github.com/morganseznec/hop/blob/main/CHANGELOG.md">Changelog</a>
+      <a href="https://github.com/morganseznec/hop/discussions">Discussions</a>
+      <a href="https://github.com/morganseznec/hop/security/policy">Security</a>
+    </nav>
+  </div>
+</footer>
+
+<script>
+(() => {
+  // Copy buttons: copy the command, without comment lines or trailing comments.
+  const tick = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';
+  document.querySelectorAll(".copy").forEach((b) => {
+    const icon = b.innerHTML;
+    b.addEventListener("click", async () => {
+      const el = document.querySelector(b.dataset.copy).cloneNode(true);
+      el.querySelectorAll(".t-d").forEach((c) => c.remove());
+      const text = el.textContent.split("\n").map((l) => l.trimEnd()).filter((l) => l.trim()).join("\n");
+      try { await navigator.clipboard.writeText(text); } catch { return; }
+      b.innerHTML = tick; b.classList.add("done"); b.setAttribute("aria-label", "Copied");
+      setTimeout(() => { b.innerHTML = icon; b.classList.remove("done"); b.setAttribute("aria-label", "Copy"); }, 1600);
+    });
+  });
+})();
+</script>
+</body>
+</html>
