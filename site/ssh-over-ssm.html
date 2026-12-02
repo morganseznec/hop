@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SSH over AWS SSM by instance name: ssh, scp, rsync | hop</title>
+<meta name="description" content="Use ssh, scp, rsync and VS Code Remote-SSH on EC2 through AWS SSM Session Manager, by instance name instead of instance ID. No bastion, no open port 22.">
+<link rel="canonical" href="https://morganseznec.github.io/hop/ssh-over-ssm.html">
+<meta name="theme-color" content="#070b14" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f7faf9" media="(prefers-color-scheme: light)">
+<meta property="og:title" content="SSH over AWS SSM by instance name: ssh, scp, rsync | hop">
+<meta property="og:description" content="Use ssh, scp, rsync and VS Code Remote-SSH on EC2 through AWS SSM Session Manager, by instance name instead of instance ID. No bastion, no open port 22.">
+<meta property="og:site_name" content="hop">
+<meta property="og:url" content="https://morganseznec.github.io/hop/ssh-over-ssm.html">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://morganseznec.github.io/hop/og.png?v=2">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="hop: every EC2 instance, one hop away">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://morganseznec.github.io/hop/og.png?v=2">
+<link rel="icon" href="logo-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="guide.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "@id": "https://morganseznec.github.io/hop/ssh-over-ssm.html#article",
+      "headline": "SSH, scp and rsync through Session Manager, by instance name",
+      "description": "Use ssh, scp, rsync and VS Code Remote-SSH on EC2 through AWS SSM Session Manager, by instance name instead of instance ID. No bastion, no open port 22.",
+      "url": "https://morganseznec.github.io/hop/ssh-over-ssm.html",
+      "dateModified": "2026-12-02",
+      "inLanguage": "en",
+      "image": "https://morganseznec.github.io/hop/og.png",
+      "author": {
+        "@type": "Person",
+        "name": "Morgan Seznec",
+        "url": "https://github.com/morganseznec"
+      },
+      "about": {
+        "@id": "https://morganseznec.github.io/hop/#app"
+      },
+      "isPartOf": {
+        "@type": "WebSite",
+        "name": "hop",
+        "url": "https://morganseznec.github.io/hop/"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "hop",
+          "item": "https://morganseznec.github.io/hop/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "SSH over Session Manager",
+          "item": "https://morganseznec.github.io/hop/ssh-over-ssm.html"
+        }
+      ]
+    }
+  ]
+}
+</script>
+</head>
+<body>
+
+<div class="sky" aria-hidden="true"><div class="blob a"></div><div class="blob b"></div></div>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./" aria-label="hop home">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="logo-dark.svg">
+        <img src="logo-light.svg" alt="hop" width="87" height="28">
+      </picture>
+    </a>
+    <nav class="links" aria-label="Main">
+      <a class="opt" href="./#features">Features</a>
+      <a class="opt" href="./#guides">Guides</a>
+      <a class="opt" href="./#install">Install</a>
+      <a class="opt" href="https://github.com/morganseznec/hop/blob/main/docs/reference.md">Docs</a>
+      <a class="gh" href="https://github.com/morganseznec/hop" aria-label="hop on GitHub">
+        <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+        GitHub
+      </a>
+    </nav>
+  </div>
+</header>
+
+<main class="guide">
+  <article class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="./">hop</a> / <a href="./#guides">Guides</a> / SSH over Session Manager</nav>
+    <p class="eyebrow">Guide</p>
+    <h1>SSH, scp and rsync through Session Manager, by instance name</h1>
+    <p class="lead">AWS documents a <code>ProxyCommand</code> that carries SSH over Session Manager, but its host name is an instance ID, in the profile and region of the moment. With hop, <code>ssh ec2-user@tools.hop</code> reaches the instance named tools, in whichever of your AWS accounts it lives.</p>
+
+    <h2>The usual setup, and its limit</h2>
+    <p>The configuration AWS documents for SSH over Session Manager:</p>
+<div class="block"><pre id="c1"><span class="t-d"># ~/.ssh/config</span>
+Host i-* mi-*
+    ProxyCommand sh -c "aws ssm start-session --target %h --document-name AWS-StartSSHSession --parameters 'portNumber=%p'"</pre><button class="copy" type="button" data-copy="#c1" aria-label="Copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button></div>
+    <p>It works, with an instance ID as the host name, and the AWS CLI's profile and region of the moment (<code>AWS_PROFILE</code>, <code>AWS_REGION</code>). An instance in another account means another profile to set first, and an instance replaced by its Auto Scaling group comes back with a new ID.</p>
+    <h2>With hop</h2>
+    <p><code>hop init ssh</code> prints a block for <code>~/.ssh/config</code> that sends every host ending in <code>.hop</code> through Session Manager, with <code>hop ssh-proxy</code> as its <code>ProxyCommand</code>. Add it once:</p>
+<div class="block"><pre id="c2">hop init ssh &gt;&gt; ~/.ssh/config</pre><button class="copy" type="button" data-copy="#c2" aria-label="Copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button></div>
+    <p>Then use the name of the instance, followed by <code>.hop</code>:</p>
+<div class="block"><pre id="c3">ssh ec2-user@tools.hop
+scp ./dump.sql ec2-user@tools.hop:/tmp/
+rsync -a ./site/ ec2-user@acme-p-web.hop:/srv/site/
+ssh -L 5432:db.internal:5432 ec2-user@tools.hop</pre><button class="copy" type="button" data-copy="#c3" aria-label="Copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button></div>
+    <p>Before <code>.hop</code> goes what hop searches for: a name, words of a name, an instance ID or a private IP (<code>ec2-user@10.0.1.40.hop</code>). hop searches every AWS profile on your machine, each in its own region, in parallel, and keeps the inventory in a cache for 15 minutes. You never give it a profile or a region.</p>
+    <h3>Only an unambiguous match connects</h3>
+    <p>ssh gives hop no terminal to ask from, so hop connects only when the match is certain: an exact name, ID or IP, or whole words of a single name. When two accounts both have an instance named tools, hop lists them and stops rather than guess. To narrow the search for every host, add <code>-p</code>, <code>-r</code> or <code>-e</code> to the <code>ProxyCommand</code> line:</p>
+<div class="block"><pre id="c4"><span class="t-d"># ~/.ssh/config, in the block hop init ssh wrote (the path to hop is yours)</span>
+Host *.hop
+    ProxyCommand /opt/homebrew/bin/hop ssh-proxy -p 'acme-*' -- %h %p</pre><button class="copy" type="button" data-copy="#c4" aria-label="Copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button></div>
+    <h3>Editors, git and Ansible</h3>
+    <p>Anything that speaks SSH works the same way: <code>git</code>, <code>sftp</code>, Ansible, and the remote mode of VS Code (Remote - SSH) and JetBrains editors. The block runs hop by its full path, since editors start ssh with a short <code>PATH</code>, and hop finds <code>session-manager-plugin</code> where its installers put it.</p>
+    <h2>What the instance and your role need</h2>
+<ul>
+  <li>The <strong>SSM agent</strong> installed and online. <code>hop ls</code> shows it in the AGENT column.</li>
+  <li>An <strong>instance role</strong> with the <code>AmazonSSMManagedInstanceCore</code> managed policy, or Default Host Management Configuration turned on for the account and region.</li>
+  <li><strong>Outbound HTTPS</strong> to the <code>ssm</code>, <code>ssmmessages</code> and <code>ec2messages</code> endpoints of the region, or VPC interface endpoints for them. No inbound port: the security group can stay closed.</li>
+</ul>
+    <ul>
+      <li><code>sshd</code> running on the instance, and your public key in the target user's <code>~/.ssh/authorized_keys</code>.</li>
+      <li>For your role: <code>ssm:StartSession</code> on the instance and on the <code>AWS-StartSSHSession</code> document. The README has a <a href="https://github.com/morganseznec/hop#iam-permissions">ready-to-paste policy</a>.</li>
+      <li>On your machine: <code>session-manager-plugin</code> 1.2.497.0 or later. <code>hop doctor</code> checks it.</li>
+    </ul>
+    <h2>What Session Manager records</h2>
+    <div class="note"><p>Session Manager does not log what goes through SSH, nor through a tunnel. If your accounts must record every session, set <code>transcript: require</code> in hop's configuration: <code>hop ssh-proxy</code> then refuses, and hop opens a shell only when the session is logged.</p></div>
+    <h2>Without the ssh setup</h2>
+    <p>A tunnel to port 22 does the same job by hand. Ports below 1024 open 8000 above:</p>
+<div class="block"><pre id="c5">hop tunnel tools 22 <span class="t-d">   # hop: localhost:8022 -&gt; acme-p-tools:22 (Ctrl-C to close)</span>
+
+<span class="t-d"># in another terminal</span>
+ssh -p 8022 -o HostKeyAlias=acme-p-tools ec2-user@localhost</pre><button class="copy" type="button" data-copy="#c5" aria-label="Copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button></div>
+
+    <div class="cta">
+      <h2>Install hop</h2>
+      <p>One binary for macOS, Linux and Windows. It needs the Session Manager plugin, which the Homebrew cask installs with it.</p>
+      <div class="block" style="text-align:left;max-width:520px;margin:0 auto 22px"><pre id="cta-cmd">brew install --cask morganseznec/tap/hop-cli</pre><button class="copy" type="button" data-copy="#cta-cmd" aria-label="Copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button></div>
+      <div class="actions">
+        <a class="btn primary" href="./#install">Every way to install</a>
+        <a class="btn" href="https://github.com/morganseznec/hop">Read the docs</a>
+      </div>
+    </div>
+
+    <section class="related" aria-labelledby="related-h">
+      <h2 id="related-h">Other guides</h2>
+      <ul>
+<li><a href="rds-tunnel-ssm.html">Reach RDS and private hosts through Session Manager port forwarding<span>Reach a private RDS database or internal service from your laptop through AWS SSM port forwarding, by the name of an EC2 instance. No bastion, no SSH keys.</span></a></li>
+<li><a href="ssm-start-session-by-name.html">aws ssm start-session, by instance name<span>aws ssm start-session needs an instance ID, a profile and a region. hop finds the EC2 instance by name across every AWS profile and opens the same shell.</span></a></li>
+<li><a href="hop-vs-aws-gate.html">hop and aws-gate, side by side<span>How hop compares with aws-gate, aws-ssm-tools, taws and aws ssm start-session for reaching EC2 through Session Manager: what each one does well.</span></a></li>
+      </ul>
+    </section>
+  </article>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>&copy; Morgan Seznec. MIT license. Examples use fictional accounts.</span>
+    <nav aria-label="Footer">
+      <a href="./">Home</a>
+      <a href="https://github.com/morganseznec/hop">GitHub</a>
+      <a href="https://github.com/morganseznec/hop/releases">Releases</a>
+      <a href="https://github.com/morganseznec/hop/blob/main/CHANGELOG.md">Changelog</a>
+      <a href="https://github.com/morganseznec/hop/discussions">Discussions</a>
+      <a href="https://github.com/morganseznec/hop/security/policy">Security</a>
+    </nav>
+  </div>
+</footer>
+
+<script>
+(() => {
+  // Copy buttons: copy the command, without comment lines or trailing comments.
+  const tick = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';
+  document.querySelectorAll(".copy").forEach((b) => {
+    const icon = b.innerHTML;
+    b.addEventListener("click", async () => {
+      const el = document.querySelector(b.dataset.copy).cloneNode(true);
+      el.querySelectorAll(".t-d").forEach((c) => c.remove());
+      const text = el.textContent.split("\n").map((l) => l.trimEnd()).filter((l) => l.trim()).join("\n");
+      try { await navigator.clipboard.writeText(text); } catch { return; }
+      b.innerHTML = tick; b.classList.add("done"); b.setAttribute("aria-label", "Copied");
+      setTimeout(() => { b.innerHTML = icon; b.classList.remove("done"); b.setAttribute("aria-label", "Copy"); }, 1600);
+    });
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Connect to RDS through AWS SSM port forwarding, no bastion | hop</title>
+<meta name="description" content="Reach a private RDS database or internal service from your laptop through AWS SSM port forwarding, by the name of an EC2 instance. No bastion, no SSH keys.">
+<link rel="canonical" href="https://morganseznec.github.io/hop/rds-tunnel-ssm.html">
+<meta name="theme-color" content="#070b14" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f7faf9" media="(prefers-color-scheme: light)">
+<meta property="og:title" content="Connect to RDS through AWS SSM port forwarding, no bastion | hop">
+<meta property="og:description" content="Reach a private RDS database or internal service from your laptop through AWS SSM port forwarding, by the name of an EC2 instance. No bastion, no SSH keys.">
+<meta property="og:site_name" content="hop">
+<meta property="og:url" content="https://morganseznec.github.io/hop/rds-tunnel-ssm.html">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://morganseznec.github.io/hop/og.png?v=2">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="hop: every EC2 instance, one hop away">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://morganseznec.github.io/hop/og.png?v=2">
+<link rel="icon" href="logo-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="guide.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "@id": "https://morganseznec.github.io/hop/rds-tunnel-ssm.html#article",
+      "headline": "Reach RDS and private hosts through Session Manager port forwarding",
+      "description": "Reach a private RDS database or internal service from your laptop through AWS SSM port forwarding, by the name of an EC2 instance. No bastion, no SSH keys.",
+      "url": "https://morganseznec.github.io/hop/rds-tunnel-ssm.html",
+      "dateModified": "2026-12-02",
+      "inLanguage": "en",
+      "image": "https://morganseznec.github.io/hop/og.png",
+      "author": {
+        "@type": "Person",
+        "name": "Morgan Seznec",
+        "url": "https://github.com/morganseznec"
+      },
+      "about": {
+        "@id": "https://morganseznec.github.io/hop/#app"
+      },
+      "isPartOf": {
+        "@type": "WebSite",
+        "name": "hop",
+        "url": "https://morganseznec.github.io/hop/"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "hop",
+          "item": "https://morganseznec.github.io/hop/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "RDS through Session Manager",
+          "item": "https://morganseznec.github.io/hop/rds-tunnel-ssm.html"
+        }
+      ]
+    }
+  ]
+}
+</script>
+</head>
+<body>
+
+<div class="sky" aria-hidden="true"><div class="blob a"></div><div class="blob b"></div></div>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./" aria-label="hop home">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="logo-dark.svg">
+        <img src="logo-light.svg" alt="hop" width="87" height="28">
+      </picture>
+    </a>
+    <nav class="links" aria-label="Main">
+      <a class="opt" href="./#features">Features</a>
+      <a class="opt" href="./#guides">Guides</a>
+      <a class="opt" href="./#install">Install</a>
+      <a class="opt" href="https://github.com/morganseznec/hop/blob/main/docs/reference.md">Docs</a>
+      <a class="gh" href="https://github.com/morganseznec/hop" aria-label="hop on GitHub">
+        <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+        GitHub
+      </a>
+    </nav>
+  </div>
+</header>
+
+<main class="guide">
+  <article class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="./">hop</a> / <a href="./#guides">Guides</a> / RDS through Session Manager</nav>
+    <p class="eyebrow">Guide</p>
+    <h1>Reach RDS and private hosts through Session Manager port forwarding</h1>
+    <p class="lead">A database in a private subnet has no public endpoint. Session Manager can forward a port of your laptop to it through any managed instance that can reach it, and hop finds that instance by name, in any of your AWS accounts.</p>
+
+    <h2>With the AWS CLI</h2>
+    <p>Session Manager's <code>AWS-StartPortForwardingSessionToRemoteHost</code> document does the forwarding. Called directly, it needs the instance ID, the profile, the region and JSON parameters:</p>
+<div class="block"><pre id="c6">aws ssm start-session --profile acme-prod --region eu-west-1 \
+  --target i-0abc1234def567890 \
+  --document-name AWS-StartPortForwardingSessionToRemoteHost \
+  --parameters '{"host":["acme-prod-db.cluster-c1a2b3d4e5f6.eu-west-1.rds.amazonaws.com"],"portNumber":["5432"],"localPortNumber":["15432"]}'</pre><button class="copy" type="button" data-copy="#c6" aria-label="Copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button></div>
+    <h2>With hop</h2>
+<div class="block"><pre id="c7">hop tunnel tools 5432 15432 --host acme-prod-db.cluster-c1a2b3d4e5f6.eu-west-1.rds.amazonaws.com
+
+<span class="t-d"># in another terminal</span>
+psql -h localhost -p 15432 -U app appdb</pre><button class="copy" type="button" data-copy="#c7" aria-label="Copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button></div>
+    <p><code>tools</code> is what hop searches for: the name, words of the name, the ID or the private IP of an instance that can reach the database. hop finds it in whichever profile and region it lives, then opens the same Session Manager port forwarding. The tunnel stays open until Ctrl-C.</p>
+    <p>The same command reaches any host the instance can reach: MySQL on 3306, Redis on 6379, an internal API, or a port of the instance itself without <code>--host</code>:</p>
+<div class="block"><pre id="c8">hop tunnel tools 6379 --host acme-cache.abc123.0001.euw1.cache.amazonaws.com
+hop tunnel tools 3000 <span class="t-d">   # an app on the instance: http://localhost:3000</span>
+hop tunnel web 443    <span class="t-d">   # https://localhost:8443</span></pre><button class="copy" type="button" data-copy="#c8" aria-label="Copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button></div>
+    <p>Without a local port, hop opens the remote port on your machine, or 8000 above it when it is below 1024, since lower ports usually need administrator rights.</p>
+    <h2>What it needs</h2>
+<ul>
+  <li>The <strong>SSM agent</strong> installed and online. <code>hop ls</code> shows it in the AGENT column.</li>
+  <li>An <strong>instance role</strong> with the <code>AmazonSSMManagedInstanceCore</code> managed policy, or Default Host Management Configuration turned on for the account and region.</li>
+  <li><strong>Outbound HTTPS</strong> to the <code>ssm</code>, <code>ssmmessages</code> and <code>ec2messages</code> endpoints of the region, or VPC interface endpoints for them. No inbound port: the security group can stay closed.</li>
+</ul>
+    <ul>
+      <li>For <code>--host</code>, SSM agent 3.1.1374.0 or later on the instance.</li>
+      <li>A network path from the instance to the database: the database's security group must accept the instance (its security group, or its subnet) on the database port.</li>
+      <li>For your role: <code>ssm:StartSession</code> on the instance and on the <code>AWS-StartPortForwardingSessionToRemoteHost</code> document (<code>AWS-StartPortForwardingSession</code> for a port of the instance itself). See the <a href="https://github.com/morganseznec/hop#iam-permissions">IAM permissions</a>.</li>
+    </ul>
+    <h2>Good to know</h2>
+    <ul>
+      <li>Session Manager logs nothing of what goes through a tunnel: only that the session was opened, and by whom.</li>
+      <li>The database still checks its own credentials. With TLS set to verify the host name (<code>sslmode=verify-full</code> in PostgreSQL), the client compares the certificate with <code>localhost</code> and refuses: use <code>verify-ca</code>, or map the database's name to 127.0.0.1 in your hosts file.</li>
+      <li>In the Docker image, port forwarding needs <code>--network host</code> (Linux only), since the plugin listens on the container's localhost.</li>
+    </ul>
+
+    <div class="cta">
+      <h2>Install hop</h2>
+      <p>One binary for macOS, Linux and Windows. It needs the Session Manager plugin, which the Homebrew cask installs with it.</p>
+      <div class="block" style="text-align:left;max-width:520px;margin:0 auto 22px"><pre id="cta-cmd">brew install --cask morganseznec/tap/hop-cli</pre><button class="copy" type="button" data-copy="#cta-cmd" aria-label="Copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button></div>
+      <div class="actions">
+        <a class="btn primary" href="./#install">Every way to install</a>
+        <a class="btn" href="https://github.com/morganseznec/hop">Read the docs</a>
+      </div>
+    </div>
+
+    <section class="related" aria-labelledby="related-h">
+      <h2 id="related-h">Other guides</h2>
+      <ul>
+<li><a href="ssh-over-ssm.html">SSH, scp and rsync through Session Manager, by instance name<span>Use ssh, scp, rsync and VS Code Remote-SSH on EC2 through AWS SSM Session Manager, by instance name instead of instance ID. No bastion, no open port 22.</span></a></li>
+<li><a href="ssm-start-session-by-name.html">aws ssm start-session, by instance name<span>aws ssm start-session needs an instance ID, a profile and a region. hop finds the EC2 instance by name across every AWS profile and opens the same shell.</span></a></li>
+<li><a href="hop-vs-aws-gate.html">hop and aws-gate, side by side<span>How hop compares with aws-gate, aws-ssm-tools, taws and aws ssm start-session for reaching EC2 through Session Manager: what each one does well.</span></a></li>
+      </ul>
+    </section>
+  </article>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>&copy; Morgan Seznec. MIT license. Examples use fictional accounts.</span>
+    <nav aria-label="Footer">
+      <a href="./">Home</a>
+      <a href="https://github.com/morganseznec/hop">GitHub</a>
+      <a href="https://github.com/morganseznec/hop/releases">Releases</a>
+      <a href="https://github.com/morganseznec/hop/blob/main/CHANGELOG.md">Changelog</a>
+      <a href="https://github.com/morganseznec/hop/discussions">Discussions</a>
+      <a href="https://github.com/morganseznec/hop/security/policy">Security</a>
+    </nav>
+  </div>
+</footer>
+
+<script>
+(() => {
+  // Copy buttons: copy the command, without comment lines or trailing comments.
+  const tick = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';
+  document.querySelectorAll(".copy").forEach((b) => {
+    const icon = b.innerHTML;
+    b.addEventListener("click", async () => {
+      const el = document.querySelector(b.dataset.copy).cloneNode(true);
+      el.querySelectorAll(".t-d").forEach((c) => c.remove());
+      const text = el.textContent.split("\n").map((l) => l.trimEnd()).filter((l) => l.trim()).join("\n");
+      try { await navigator.clipboard.writeText(text); } catch { return; }
+      b.innerHTML = tick; b.classList.add("done"); b.setAttribute("aria-label", "Copied");
+      setTimeout(() => { b.innerHTML = icon; b.classList.remove("done"); b.setAttribute("aria-label", "Copy"); }, 1600);
+    });
+  });
+})();
+</script>
+</body>
+</html>

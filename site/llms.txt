@@ -27,6 +27,13 @@ hop runs on macOS, Linux and Windows, amd64 and arm64. It needs the AWS Session 
 
 Not supported yet: ECS or EKS sessions, ephemeral SSH keys, a VPN-like tunnel, one command on many instances at once, S3 sync or delete, Azure.
 
+## Guides
+
+- [SSH, scp and rsync by name](https://morganseznec.github.io/hop/ssh-over-ssm.html): ssh ec2-user@tools.hop, through Session Manager, from any of your accounts.
+- [RDS and private hosts](https://morganseznec.github.io/hop/rds-tunnel-ssm.html): Forward a local port to a database in a private subnet, through an instance found by name.
+- [start-session by name](https://morganseznec.github.io/hop/ssm-start-session-by-name.html): What aws ssm start-session does, without the instance ID, the profile or the region.
+- [hop and aws-gate](https://morganseznec.github.io/hop/hop-vs-aws-gate.html): What each Session Manager client does well, and where hop differs.
+
 ## Docs
 
 - [README](https://raw.githubusercontent.com/morganseznec/hop/main/README.md): install, usage, search rules, S3, SSH, SSO, GCP, configuration, IAM permissions, comparison with other tools

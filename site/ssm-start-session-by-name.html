@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>aws ssm start-session by instance name, in every AWS profile | hop</title>
+<meta name="description" content="aws ssm start-session needs an instance ID, a profile and a region. hop finds the EC2 instance by name across every AWS profile and opens the same shell.">
+<link rel="canonical" href="https://morganseznec.github.io/hop/ssm-start-session-by-name.html">
+<meta name="theme-color" content="#070b14" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f7faf9" media="(prefers-color-scheme: light)">
+<meta property="og:title" content="aws ssm start-session by instance name, in every AWS profile | hop">
+<meta property="og:description" content="aws ssm start-session needs an instance ID, a profile and a region. hop finds the EC2 instance by name across every AWS profile and opens the same shell.">
+<meta property="og:site_name" content="hop">
+<meta property="og:url" content="https://morganseznec.github.io/hop/ssm-start-session-by-name.html">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://morganseznec.github.io/hop/og.png?v=2">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="hop: every EC2 instance, one hop away">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://morganseznec.github.io/hop/og.png?v=2">
+<link rel="icon" href="logo-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="guide.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "@id": "https://morganseznec.github.io/hop/ssm-start-session-by-name.html#article",
+      "headline": "aws ssm start-session, by instance name",
+      "description": "aws ssm start-session needs an instance ID, a profile and a region. hop finds the EC2 instance by name across every AWS profile and opens the same shell.",
+      "url": "https://morganseznec.github.io/hop/ssm-start-session-by-name.html",
+      "dateModified": "2026-12-02",
+      "inLanguage": "en",
+      "image": "https://morganseznec.github.io/hop/og.png",
+      "author": {
+        "@type": "Person",
+        "name": "Morgan Seznec",
+        "url": "https://github.com/morganseznec"
+      },
+      "about": {
+        "@id": "https://morganseznec.github.io/hop/#app"
+      },
+      "isPartOf": {
+        "@type": "WebSite",
+        "name": "hop",
+        "url": "https://morganseznec.github.io/hop/"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "hop",
+          "item": "https://morganseznec.github.io/hop/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "start-session by name",
+          "item": "https://morganseznec.github.io/hop/ssm-start-session-by-name.html"
+        }
+      ]
+    }
+  ]
+}
+</script>
+</head>
+<body>
+
+<div class="sky" aria-hidden="true"><div class="blob a"></div><div class="blob b"></div></div>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./" aria-label="hop home">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="logo-dark.svg">
+        <img src="logo-light.svg" alt="hop" width="87" height="28">
+      </picture>
+    </a>
+    <nav class="links" aria-label="Main">
+      <a class="opt" href="./#features">Features</a>
+      <a class="opt" href="./#guides">Guides</a>
+      <a class="opt" href="./#install">Install</a>
+      <a class="opt" href="https://github.com/morganseznec/hop/blob/main/docs/reference.md">Docs</a>
+      <a class="gh" href="https://github.com/morganseznec/hop" aria-label="hop on GitHub">
+        <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+        GitHub
+      </a>
+    </nav>
+  </div>
+</header>
+
+<main class="guide">
+  <article class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="./">hop</a> / <a href="./#guides">Guides</a> / start-session by name</nav>
+    <p class="eyebrow">Guide</p>
+    <h1><code>aws ssm start-session</code>, by instance name</h1>
+    <p class="lead"><code>aws ssm start-session</code> takes an instance ID, and only looks in the profile and region you give it. hop takes what you remember of the instance, finds it across every AWS profile on your machine, and opens the same Session Manager shell.</p>
+
+    <h2>The usual way</h2>
+    <p>First find the ID, in the right account and region, then start the session:</p>
+<div class="block"><pre id="c9">aws ec2 describe-instances --profile acme-prod --region eu-west-1 \
+  --filters "Name=tag:Name,Values=*shop-app*" \
+  --query "Reservations[].Instances[].InstanceId" --output text
+
+aws ssm start-session --profile acme-prod --region eu-west-1 --target i-0abc1234def567890</pre><button class="copy" type="button" data-copy="#c9" aria-label="Copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button></div>
+    <p>With ten accounts behind an SSO portal, the first question is which profile holds the instance.</p>
+    <h2>With hop</h2>
+<div class="block"><pre id="c10">hop shop app            <span class="t-d">   # words of the name</span>
+hop acme-p-tools        <span class="t-d">   # the exact name</span>
+hop i-0abc1234def567890 <span class="t-d">   # an instance ID</span>
+hop 10.0.1.21           <span class="t-d">   # a private IP</span>
+hop                     <span class="t-d">   # a picker over the whole fleet</span></pre><button class="copy" type="button" data-copy="#c10" aria-label="Copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button></div>
+    <p>hop queries each profile in its own region, in parallel, and keeps the inventory in a cache for 15 minutes. <code>hop ls</code> prints it, and <code>hop scan</code> finds instances in the regions your profiles do not name. Profiles can be narrowed with <code>-p 'acme-*'</code>, regions with <code>-r</code>, and production or test with <code>-e</code>.</p>
+    <h3>How hop picks the instance</h3>
+    <ul>
+      <li>It connects right away only on an unambiguous match: one running instance whose name, ID or IP is exactly what you typed, or whose name holds every word you typed, whole (<code>hop shop app</code> for <code>acme-p-shop-app</code>).</li>
+      <li>Several matches, such as the same name in two accounts or an Auto Scaling group, open a picker with a preview.</li>
+      <li>A partial match or a typo asks before connecting: a fuzzy match never connects on its own.</li>
+      <li>An IP or an ID must match exactly: <code>10.0.1.2</code> never picks <code>10.0.1.21</code>.</li>
+      <li>Instances you used in the last seven days come first.</li>
+    </ul>
+    <h3>One sign-in per SSO portal</h3>
+    <p>Profiles are grouped by SSO portal, so one <code>hop login</code> covers every account behind it. An expired token is caught before connecting, and hop offers to sign in again (through the AWS CLI), then carries on.</p>
+    <h3>Is the session recorded?</h3>
+    <p>Before the shell, hop reads the account's Session Manager preferences and says where the session is logged (CloudWatch Logs or S3), or warns that it is not. With <code>transcript: require</code> in hop's configuration, it refuses a session that is not logged.</p>
+    <h2>In scripts</h2>
+    <p>A shell never opens without a terminal. For a one-off command, <code>hop run</code> goes through SSM Run Command and keeps the exit code of the command:</p>
+<div class="block"><pre id="c11">hop run tools uptime</pre><button class="copy" type="button" data-copy="#c11" aria-label="Copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button></div>
+    <p>Without a terminal, hop never guesses: when the match is not certain, it lists the candidates and stops.</p>
+    <h2>What it needs</h2>
+<ul>
+  <li>The <strong>SSM agent</strong> installed and online. <code>hop ls</code> shows it in the AGENT column.</li>
+  <li>An <strong>instance role</strong> with the <code>AmazonSSMManagedInstanceCore</code> managed policy, or Default Host Management Configuration turned on for the account and region.</li>
+  <li><strong>Outbound HTTPS</strong> to the <code>ssm</code>, <code>ssmmessages</code> and <code>ec2messages</code> endpoints of the region, or VPC interface endpoints for them. No inbound port: the security group can stay closed.</li>
+</ul>
+    <ul>
+      <li>For your role: <code>ec2:DescribeInstances</code> and <code>ssm:DescribeInstanceInformation</code> for the inventory, <code>ssm:GetDocument</code> for the logging check, and <code>ssm:StartSession</code> for the shell. See the <a href="https://github.com/morganseznec/hop#iam-permissions">IAM permissions</a>.</li>
+      <li>On your machine: the AWS profiles you already use, and <code>session-manager-plugin</code>. <code>hop doctor</code> checks both.</li>
+    </ul>
+
+    <div class="cta">
+      <h2>Install hop</h2>
+      <p>One binary for macOS, Linux and Windows. It needs the Session Manager plugin, which the Homebrew cask installs with it.</p>
+      <div class="block" style="text-align:left;max-width:520px;margin:0 auto 22px"><pre id="cta-cmd">brew install --cask morganseznec/tap/hop-cli</pre><button class="copy" type="button" data-copy="#cta-cmd" aria-label="Copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button></div>
+      <div class="actions">
+        <a class="btn primary" href="./#install">Every way to install</a>
+        <a class="btn" href="https://github.com/morganseznec/hop">Read the docs</a>
+      </div>
+    </div>
+
+    <section class="related" aria-labelledby="related-h">
+      <h2 id="related-h">Other guides</h2>
+      <ul>
+<li><a href="ssh-over-ssm.html">SSH, scp and rsync through Session Manager, by instance name<span>Use ssh, scp, rsync and VS Code Remote-SSH on EC2 through AWS SSM Session Manager, by instance name instead of instance ID. No bastion, no open port 22.</span></a></li>
+<li><a href="rds-tunnel-ssm.html">Reach RDS and private hosts through Session Manager port forwarding<span>Reach a private RDS database or internal service from your laptop through AWS SSM port forwarding, by the name of an EC2 instance. No bastion, no SSH keys.</span></a></li>
+<li><a href="hop-vs-aws-gate.html">hop and aws-gate, side by side<span>How hop compares with aws-gate, aws-ssm-tools, taws and aws ssm start-session for reaching EC2 through Session Manager: what each one does well.</span></a></li>
+      </ul>
+    </section>
+  </article>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>&copy; Morgan Seznec. MIT license. Examples use fictional accounts.</span>
+    <nav aria-label="Footer">
+      <a href="./">Home</a>
+      <a href="https://github.com/morganseznec/hop">GitHub</a>
+      <a href="https://github.com/morganseznec/hop/releases">Releases</a>
+      <a href="https://github.com/morganseznec/hop/blob/main/CHANGELOG.md">Changelog</a>
+      <a href="https://github.com/morganseznec/hop/discussions">Discussions</a>
+      <a href="https://github.com/morganseznec/hop/security/policy">Security</a>
+    </nav>
+  </div>
+</footer>
+
+<script>
+(() => {
+  // Copy buttons: copy the command, without comment lines or trailing comments.
+  const tick = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';
+  document.querySelectorAll(".copy").forEach((b) => {
+    const icon = b.innerHTML;
+    b.addEventListener("click", async () => {
+      const el = document.querySelector(b.dataset.copy).cloneNode(true);
+      el.querySelectorAll(".t-d").forEach((c) => c.remove());
+      const text = el.textContent.split("\n").map((l) => l.trimEnd()).filter((l) => l.trim()).join("\n");
+      try { await navigator.clipboard.writeText(text); } catch { return; }
+      b.innerHTML = tick; b.classList.add("done"); b.setAttribute("aria-label", "Copied");
+      setTimeout(() => { b.innerHTML = icon; b.classList.remove("done"); b.setAttribute("aria-label", "Copy"); }, 1600);
+    });
+  });
+})();
+</script>
+</body>
+</html>
