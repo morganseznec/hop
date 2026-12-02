@@ -3,4 +3,16 @@
   <url>
     <loc>https://morganseznec.github.io/hop/</loc>
   </url>
+  <url>
+    <loc>https://morganseznec.github.io/hop/ssh-over-ssm.html</loc>
+  </url>
+  <url>
+    <loc>https://morganseznec.github.io/hop/rds-tunnel-ssm.html</loc>
+  </url>
+  <url>
+    <loc>https://morganseznec.github.io/hop/ssm-start-session-by-name.html</loc>
+  </url>
+  <url>
+    <loc>https://morganseznec.github.io/hop/hop-vs-aws-gate.html</loc>
+  </url>
 </urlset>

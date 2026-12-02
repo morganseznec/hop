@@ -130,85 +130,8 @@
   ]
 }
 </script>
+<link rel="stylesheet" href="base.css">
 <style>
-:root {
-  color-scheme: light dark;
-  --bg: #f7faf9;
-  --surface: rgba(255, 255, 255, 0.72);
-  --surface-solid: #ffffff;
-  --text: #0b1220;
-  --muted: #4a5868;
-  --faint: #7b8a99;
-  --line: rgba(11, 18, 32, 0.09);
-  --line-strong: rgba(11, 18, 32, 0.16);
-  --mint: #18a383;
-  --mint-glow: rgba(56, 214, 172, 0.35);
-  --violet-glow: rgba(120, 140, 255, 0.22);
-  --amber: #c98a12;
-  --on-mint: #ffffff;
-  --code-bg: #0b1220;
-  --code-text: #d8e4ec;
-  --shadow: 0 1px 0 rgba(255, 255, 255, 0.6) inset, 0 20px 60px -20px rgba(11, 18, 32, 0.25);
-  --radius: 18px;
-  --font: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI Variable", "Segoe UI", Roboto, sans-serif;
-  --mono: ui-monospace, "SF Mono", "JetBrains Mono", "Cascadia Code", Menlo, Consolas, monospace;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #070b14;
-    --surface: rgba(18, 26, 43, 0.62);
-    --surface-solid: #0f1727;
-    --text: #e9f0f5;
-    --muted: #9aabbb;
-    --faint: #6c7d8f;
-    --line: rgba(255, 255, 255, 0.07);
-    --line-strong: rgba(255, 255, 255, 0.14);
-    --mint: #5ae6be;
-    --mint-glow: rgba(90, 230, 190, 0.28);
-    --violet-glow: rgba(110, 120, 255, 0.20);
-    --amber: #f5c46b;
-    --on-mint: #06110e;
-    --code-bg: #050912;
-    --shadow: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 30px 80px -30px rgba(0, 0, 0, 0.7);
-  }
-}
-
-* { box-sizing: border-box; }
-html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
-body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 var(--font); -webkit-font-smoothing: antialiased; overflow-x: hidden; }
-a { color: inherit; }
-img { display: block; max-width: 100%; }
-code { font-family: var(--mono); }
-::selection { background: var(--mint); color: var(--on-mint); }
-:focus-visible { outline: 2px solid var(--mint); outline-offset: 3px; border-radius: 6px; }
-.wrap { width: min(1120px, 100% - 32px); margin-inline: auto; }
-
-/* background: dot grid and two slow glows */
-.sky { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
-.sky::before {
-  content: ""; position: absolute; inset: 0;
-  background-image: radial-gradient(var(--line-strong) 1px, transparent 1px); background-size: 28px 28px;
-  mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, #000 30%, transparent 75%);
-  -webkit-mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, #000 30%, transparent 75%);
-  opacity: 0.6;
-}
-.blob { position: absolute; border-radius: 50%; filter: blur(80px); will-change: transform; }
-.blob.a { width: 620px; height: 620px; left: 50%; top: -260px; margin-left: -460px; background: var(--mint-glow); animation: drift-a 22s ease-in-out infinite alternate; }
-.blob.b { width: 520px; height: 520px; left: 50%; top: -180px; margin-left: 20px; background: var(--violet-glow); animation: drift-b 26s ease-in-out infinite alternate; }
-@keyframes drift-a { to { transform: translate(120px, 60px) scale(1.1); } }
-@keyframes drift-b { to { transform: translate(-140px, 90px) scale(0.92); } }
-
-/* header */
-header.top { position: sticky; top: 0; z-index: 20; backdrop-filter: saturate(160%) blur(16px); -webkit-backdrop-filter: saturate(160%) blur(16px); background: color-mix(in srgb, var(--bg) 70%, transparent); border-bottom: 1px solid var(--line); }
-header.top .wrap { display: flex; align-items: center; gap: 24px; height: 64px; }
-.brand img { height: 28px; width: auto; }
-nav.links { display: flex; gap: 6px; margin-left: auto; align-items: center; }
-nav.links a { text-decoration: none; color: var(--muted); font-size: 14.5px; padding: 6px 10px; border-radius: 8px; transition: color .15s, background .15s; }
-nav.links a:hover { color: var(--text); background: var(--line); }
-nav.links a.gh { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; color: var(--text); padding: 7px 12px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--surface); }
-.gh svg { width: 16px; height: 16px; }
-nav.links a.gh:hover { border-color: var(--mint); background: var(--surface); }
-
 /* hero */
 .hero { padding: clamp(56px, 9vw, 112px) 0 24px; text-align: center; }
 .pill { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; font-size: 13.5px; color: var(--muted); padding: 6px 14px 6px 8px; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--surface); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
@@ -219,10 +142,6 @@ h1 { font-size: clamp(40px, 7.4vw, 84px); line-height: 1.0; letter-spacing: -0.0
 @keyframes shine { to { background-position: -200% 0; } }
 .lead { font-size: clamp(17px, 2vw, 20px); color: var(--muted); max-width: 640px; margin: 0 auto 32px; }
 .actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; align-items: center; }
-.btn { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; font-weight: 650; font-size: 15px; padding: 12px 20px; border-radius: 12px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--text); transition: transform .15s ease, box-shadow .2s ease, border-color .2s; }
-.btn:hover { transform: translateY(-1px); border-color: var(--mint); }
-.btn.primary { background: var(--mint); border-color: transparent; color: var(--on-mint); box-shadow: 0 10px 30px -10px var(--mint-glow); }
-.btn.primary:hover { box-shadow: 0 14px 40px -10px var(--mint-glow); }
 
 .cmd { display: inline-flex; align-items: center; gap: 12px; margin-top: 28px; max-width: 100%; font-family: var(--mono); font-size: 14.5px; padding: 10px 10px 10px 18px; border-radius: 14px; background: var(--code-bg); color: var(--code-text); border: 1px solid rgba(255, 255, 255, 0.08); box-shadow: var(--shadow); }
 .cmd .p { color: #5ae6be; user-select: none; }
@@ -251,7 +170,6 @@ h1 { font-size: clamp(40px, 7.4vw, 84px); line-height: 1.0; letter-spacing: -0.0
 
 /* sections */
 section { padding: clamp(64px, 9vw, 112px) 0; }
-.eyebrow { font: 600 12.5px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--mint); margin: 0 0 14px; }
 h2 { font-size: clamp(30px, 4.4vw, 48px); line-height: 1.08; letter-spacing: -0.035em; margin: 0 0 16px; font-weight: 740; max-width: 20ch; }
 .sub { color: var(--muted); font-size: 18px; max-width: 620px; margin: 0 0 44px; }
 .center { text-align: center; } .center h2, .center .sub { margin-inline: auto; }
@@ -318,6 +236,14 @@ h2 { font-size: clamp(30px, 4.4vw, 48px); line-height: 1.08; letter-spacing: -0.
 .panel p { color: var(--muted); font-size: 14.5px; margin: 14px 4px 0; }
 .panel p a { color: var(--mint); }
 
+/* guides */
+.guide-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; max-width: 900px; margin: 0 auto; }
+.guide-card { display: block; padding: 22px 24px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface); box-shadow: var(--shadow); text-decoration: none; transition: transform .25s ease, border-color .25s ease; }
+.guide-card:hover { transform: translateY(-2px); border-color: var(--mint); }
+.guide-card b { display: block; font-size: 17px; margin-bottom: 6px; }
+.guide-card span { color: var(--muted); font-size: 15px; }
+@media (max-width: 640px) { .guide-grid { grid-template-columns: 1fr; } }
+
 /* faq */
 .faq { max-width: 780px; margin-inline: auto; }
 details { border-bottom: 1px solid var(--line); padding: 4px 0; }
@@ -331,11 +257,6 @@ details p a { color: var(--mint); }
 /* final call and footer */
 .final { text-align: center; padding: clamp(56px, 8vw, 96px) 24px; border-radius: 28px; background: radial-gradient(120% 140% at 50% 0%, color-mix(in srgb, var(--mint) 22%, transparent), transparent 60%), var(--surface); border: 1px solid var(--line-strong); }
 .final h2 { margin-inline: auto; }
-footer { padding: 48px 0 64px; color: var(--faint); font-size: 14px; }
-footer .wrap { display: flex; flex-wrap: wrap; gap: 18px; justify-content: space-between; align-items: center; }
-footer nav { display: flex; flex-wrap: wrap; gap: 18px; }
-footer a { text-decoration: none; color: var(--muted); }
-footer a:hover { color: var(--text); }
 
 /* grid items may shrink below their code blocks, which then scroll inside */
 .steps > *, .bento > *, .trust > *, .badges > * { min-width: 0; }
@@ -348,13 +269,11 @@ footer a:hover { color: var(--text); }
   .c-4, .c-2, .c-3 { grid-column: auto; }
 }
 @media (max-width: 640px) {
-  nav.links a.opt { display: none; }
   .badges { grid-template-columns: 1fr; }
   .term pre { font-size: 12px; min-height: 230px; padding: 16px; }
   .cmd { font-size: 13px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
   .reveal { opacity: 1; transform: none; }
 }
 </style>
@@ -374,6 +293,7 @@ footer a:hover { color: var(--text); }
     <nav class="links" aria-label="Main">
       <a class="opt" href="#features">Features</a>
       <a class="opt" href="#trust">Security</a>
+      <a class="opt" href="#guides">Guides</a>
       <a class="opt" href="#install">Install</a>
       <a class="opt" href="https://github.com/morganseznec/hop/blob/main/docs/reference.md">Docs</a>
       <a class="gh" href="https://github.com/morganseznec/hop" aria-label="hop on GitHub">
@@ -614,6 +534,21 @@ sudo pacman -U hop-&lt;version&gt;-1-x86_64.pkg.tar.zst</pre><button class="copy
       <div class="panel" role="tabpanel" id="pan-go" aria-labelledby="tab-go" hidden>
         <div class="block"><pre id="c-go">go install github.com/morganseznec/hop/cmd/hop@latest</pre><button class="copy" type="button" data-copy="#c-go" aria-label="Copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button></div>
         <p>Needs Go 1.27 or later, and the <a href="https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-working-with-install-plugin.html">Session Manager plugin</a>.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="guides">
+    <div class="wrap">
+      <div class="center">
+        <p class="eyebrow">Guides</p>
+        <h2>One task, one page.</h2>
+      </div>
+      <div class="guide-grid">
+        <a class="guide-card" href="ssh-over-ssm.html"><b>SSH, scp and rsync by name</b><span>ssh ec2-user@tools.hop, through Session Manager, from any of your accounts.</span></a>
+        <a class="guide-card" href="rds-tunnel-ssm.html"><b>RDS and private hosts</b><span>Forward a local port to a database in a private subnet, through an instance found by name.</span></a>
+        <a class="guide-card" href="ssm-start-session-by-name.html"><b>start-session by name</b><span>What aws ssm start-session does, without the instance ID, the profile or the region.</span></a>
+        <a class="guide-card" href="hop-vs-aws-gate.html"><b>hop and aws-gate</b><span>What each Session Manager client does well, and where hop differs.</span></a>
       </div>
     </div>
   </section>
