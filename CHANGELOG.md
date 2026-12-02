@@ -6,6 +6,17 @@ All notable changes to hop are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- The Docker image is built `FROM scratch`: hop, `session-manager-plugin`, the root
+  certificates and the non-root user, nothing else. Alpine 3.24.3 carried 7 fixable
+  HIGH vulnerabilities in BusyBox and OpenSSL that hop never used; the image now has
+  no shell, no package manager, no OpenSSL and no BusyBox, and Trivy finds nothing in
+  it. It is 34 MB. `docker run --entrypoint sh` no longer opens a shell in it.
+- Dependencies updated: the AWS SDK for Go v2 (EC2, SSM, S3, STS, SSO, S3 transfer
+  manager), `golang.org/x/sys`, `x/term` and `x/text`, `spf13/pflag`, and the Go build
+  image.
+
 ## [0.10.0] - 2026-11-23
 
 `hop pull` downloads several files in one command.

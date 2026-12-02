@@ -162,8 +162,9 @@ docker run --rm -it --user "$(id -u):$(id -g)" -v ~/.aws:/home/hop/.aws:ro \
   -v hop-cache:/tmp/hop ghcr.io/morganseznec/hop ls
 ```
 
-The image (linux/amd64 and linux/arm64) holds hop and a `session-manager-plugin`
-built from source, on Alpine, as a non-root user, without a package manager.
+The image (linux/amd64 and linux/arm64) is built `FROM scratch`: hop, a
+`session-manager-plugin` built from source, the root certificates and a non-root
+user, nothing else. No shell, no package manager, no OpenSSL or BusyBox.
 
 - `--user` runs hop as you, so it can read your `~/.aws` files (they are `0600`).
 - The `hop-cache` volume keeps the inventory and the recent instances between runs
