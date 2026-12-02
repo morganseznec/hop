@@ -1,0 +1,42 @@
+# hop
+
+> hop is an open-source command-line tool (Go, MIT license) that reaches any EC2 instance in any of your AWS accounts with one command, through AWS Systems Manager Session Manager. It searches every AWS profile on the machine at once, across accounts, regions and separate AWS Organizations, finds the instance by name, words, instance ID or private IP, and opens a shell. No SSH keys, no bastion, no instance IDs to copy. It also lists the S3 buckets of every account in one place, and, on Google Cloud (experimental), opens shells on Compute Engine instances through IAP.
+
+hop runs on macOS, Linux and Windows, amd64 and arm64. It needs the AWS Session Manager plugin, and the AWS CLI only to sign in to AWS SSO. The binary is published as `hop`; the Homebrew cask is `hop-cli` because Homebrew's main repository has an unrelated `hop` cask. It is not the Python package `aws-ec2-tool`, which also installs a command named `hop`.
+
+## Install
+
+- macOS: `brew install --cask morganseznec/tap/hop-cli` (also installs `session-manager-plugin`)
+- Linux: `.deb`, `.rpm`, Arch and Alpine `.apk` packages on every [release](https://github.com/morganseznec/hop/releases/latest)
+- Windows or any platform: `go install github.com/morganseznec/hop/cmd/hop@latest`, or the `.zip` of the latest release
+- Docker: `ghcr.io/morganseznec/hop` (Alpine, non-root, signed)
+
+## What it does
+
+- Connect by name, words, ID or IP: `hop shop app`, `hop tools`, `hop i-0abc12...`, `hop 10.0.1.21`. `hop` alone opens a picker over the whole fleet. A fuzzy match never connects without asking.
+- Inventory of every profile, queried in parallel and cached: `hop ls`, `hop ls --json`. `hop scan` finds instances in other regions.
+- One sign-in per AWS SSO portal: `hop login`. Expired tokens are caught before connecting.
+- Session logging check: before a shell, hop says where the session is recorded, or warns that it is not. `transcript: require` refuses unlogged sessions.
+- One-off commands with the remote exit code: `hop run tools uptime`.
+- Port forwarding, also to hosts behind the instance (RDS, internal services): `hop tunnel tools 5432 15432 --host db.internal`.
+- ssh, scp, rsync, git and editors' remote mode by instance name, through Session Manager: `hop init ssh >> ~/.ssh/config`, then `ssh ec2-user@tools.hop`.
+- Copy files without SSH, with a SHA-256 check: `hop push ./app.conf tools /etc/app.conf`, `hop pull tools /var/log/app.log`. Large uploads go through a relay S3 bucket; the instance needs no S3 permission.
+- S3 across accounts: `hop s3` opens a picker over the buckets of every profile; `hop s3 ls`, `hop s3 ls -R logs/ error '*.gz'`, `hop s3 pull logs/2026/app.log`, `hop s3 push dump.sql backups/db/`. No account or region to give; objects are copied in parallel parts and never replaced without a yes.
+- GCP (experimental): with `gcp_projects` in the configuration, hop lists Compute Engine instances of your GCP projects and opens a shell through IAP with `gcloud compute ssh --tunnel-through-iap`.
+- Health check of the local AWS setup: `hop doctor` (expired tokens, long-lived keys, duplicate profiles, unlogged accounts).
+
+Not supported yet: ECS or EKS sessions, ephemeral SSH keys, a VPN-like tunnel, one command on many instances at once, S3 sync or delete, Azure.
+
+## Docs
+
+- [README](https://raw.githubusercontent.com/morganseznec/hop/main/README.md): install, usage, search rules, S3, SSH, SSO, GCP, configuration, IAM permissions, comparison with other tools
+- [Reference](https://raw.githubusercontent.com/morganseznec/hop/main/docs/reference.md): JSON fields, exit codes, limits, environment variables, files
+- [Changelog](https://raw.githubusercontent.com/morganseznec/hop/main/CHANGELOG.md)
+- [Security policy](https://raw.githubusercontent.com/morganseznec/hop/main/SECURITY.md): signed releases, SLSA level 3 provenance
+
+## Optional
+
+- [Source code](https://github.com/morganseznec/hop)
+- [Releases](https://github.com/morganseznec/hop/releases)
+- [Discussions](https://github.com/morganseznec/hop/discussions)
+- [Go package](https://pkg.go.dev/github.com/morganseznec/hop)
