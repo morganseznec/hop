@@ -497,7 +497,7 @@ sudo pacman -U hop-&lt;version&gt;-1-x86_64.pkg.tar.zst</pre><button class="copy
         <div class="block"><pre id="c-docker">docker run --rm -it --user "$(id -u):$(id -g)" \
   -v ~/.aws:/home/hop/.aws:ro -v hop-cache:/tmp/hop \
   ghcr.io/morganseznec/hop ls</pre><button class="copy" type="button" data-copy="#c-docker" aria-label="Copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button></div>
-        <p>Alpine, non-root, no package manager, signed, with the plugin built from source. Sign in to SSO on the host.</p>
+        <p>Built from scratch: no shell, no package manager, no OpenSSL. Non-root, signed, with the plugin built from source. Sign in to SSO on the host.</p>
       </div>
       <div class="panel" role="tabpanel" id="pan-go" aria-labelledby="tab-go" hidden>
         <div class="block"><pre id="c-go">go install github.com/morganseznec/hop/cmd/hop@latest</pre><button class="copy" type="button" data-copy="#c-go" aria-label="Copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button></div>
