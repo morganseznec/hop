@@ -9,7 +9,7 @@ hop runs on macOS, Linux and Windows, amd64 and arm64. It needs the AWS Session 
 - macOS: `brew install --cask morganseznec/tap/hop-cli` (also installs `session-manager-plugin`)
 - Linux: `.deb`, `.rpm`, Arch and Alpine `.apk` packages on every [release](https://github.com/morganseznec/hop/releases/latest)
 - Windows or any platform: `go install github.com/morganseznec/hop/cmd/hop@latest`, or the `.zip` of the latest release
-- Docker: `ghcr.io/morganseznec/hop` (Alpine, non-root, signed)
+- Docker: `ghcr.io/morganseznec/hop` (built from scratch: no shell, no package manager, no OpenSSL; non-root, signed)
 
 ## What it does
 
