@@ -3,12 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>hop: reach any EC2 instance with one command</title>
-<meta name="description" content="hop finds EC2 instances across every AWS profile on your machine and opens a Session Manager shell by name, ID or IP. No SSH keys, no bastion, no instance IDs.">
+<title>hop: AWS SSM CLI to reach any EC2 instance by name</title>
+<meta name="description" content="Open-source CLI: find EC2 instances and S3 buckets in every AWS profile, open an SSM Session Manager shell by name, ID or IP. No SSH keys, no bastion. GCP too.">
+<link rel="canonical" href="https://morganseznec.github.io/hop/">
+<meta name="google-site-verification" content="DzjrOcFOmT0tWuNTvBGF4pMfIMYLcy-TVEQl81ZBiWA">
+<meta name="msvalidate.01" content="2F6967466FEB3150272912996C8AFC64">
+<link rel="alternate" type="text/plain" href="llms.txt" title="hop for LLMs">
 <meta name="theme-color" content="#070b14" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#f7faf9" media="(prefers-color-scheme: light)">
-<meta property="og:title" content="hop: reach any EC2 instance with one command">
-<meta property="og:description" content="Every AWS account, every instance, one command. Session Manager without the ceremony.">
+<meta property="og:title" content="hop: AWS SSM CLI to reach any EC2 instance by name">
+<meta property="og:description" content="Every AWS account, every instance and bucket, one command. Session Manager without the ceremony.">
+<meta property="og:site_name" content="hop">
 <meta property="og:url" content="https://morganseznec.github.io/hop/">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://morganseznec.github.io/hop/og.png?v=2">
@@ -18,6 +23,113 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://morganseznec.github.io/hop/og.png?v=2">
 <link rel="icon" href="logo-mark.svg" type="image/svg+xml">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://morganseznec.github.io/hop/#app",
+      "name": "hop",
+      "alternateName": [
+        "hop-cli",
+        "hop AWS SSM CLI"
+      ],
+      "description": "Open-source command-line tool that finds EC2 instances across every AWS profile, account and region on your machine, and opens an AWS Systems Manager Session Manager shell by name, words, instance ID or IP. No SSH keys, no bastion. Also runs commands, copies files, forwards ports and sends ssh, scp and rsync through Session Manager, and lists the S3 buckets of every account in one place, to browse, download and upload objects without naming the account or region. On Google Cloud (experimental), it lists the Compute Engine instances of your GCP projects and opens a shell on them through IAP with gcloud.",
+      "url": "https://morganseznec.github.io/hop/",
+      "image": "https://morganseznec.github.io/hop/og.png",
+      "applicationCategory": "DeveloperApplication",
+      "applicationSubCategory": "Command-line tool",
+      "operatingSystem": "macOS, Linux, Windows",
+      "programmingLanguage": "Go",
+      "license": "https://opensource.org/licenses/MIT",
+      "isAccessibleForFree": true,
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      },
+      "downloadUrl": "https://github.com/morganseznec/hop/releases/latest",
+      "installUrl": "https://morganseznec.github.io/hop/#install",
+      "softwareHelp": "https://github.com/morganseznec/hop/blob/main/docs/reference.md",
+      "releaseNotes": "https://github.com/morganseznec/hop/blob/main/CHANGELOG.md",
+      "codeRepository": "https://github.com/morganseznec/hop",
+      "keywords": "AWS, SSM, Session Manager, EC2, S3, CLI, SSH, bastion, AWS SSO, port forwarding, multi-account, GCP, Google Cloud, Compute Engine, IAP",
+      "author": {
+        "@type": "Person",
+        "name": "Morgan Seznec",
+        "url": "https://github.com/morganseznec"
+      },
+      "sameAs": [
+        "https://github.com/morganseznec/hop",
+        "https://pkg.go.dev/github.com/morganseznec/hop"
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://morganseznec.github.io/hop/#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Do my instances need SSH or a public IP?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. hop uses AWS Systems Manager Session Manager: the instance needs the SSM agent online, an instance role such as AmazonSSMManagedInstanceCore, and outbound HTTPS to the SSM endpoints (or VPC endpoints). No inbound port, no key. Need ssh, scp or rsync anyway? hop init ssh sends them through Session Manager too: ssh ec2-user@tools.hop."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does hop store my AWS credentials?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. It reads profile names from ~/.aws and lets the AWS SDK and the Session Manager plugin resolve credentials, like the AWS CLI. Error messages are scrubbed of keys and tokens before they are printed or cached."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Which IAM permissions does it need?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Read access to the EC2 and SSM inventory, ssm:StartSession for shells, tunnels, ssh and pull, and ssm:SendCommand for run and push. hop s3 adds S3 actions on the buckets you name, and nothing to delete with. The README has a ready-to-paste policy."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How is it different from aws ssm start-session?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "That command needs the instance ID, the profile and the region. hop finds the instance across every profile and region for you, signs in once per SSO portal, checks session logging and never acts on a fuzzy match."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What about aws-gate, aws-ssm-tools or taws?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Good tools, which work one profile and region at a time; hop searches every profile at once, even across separate AWS Organizations. Some do things hop does not, such as ECS sessions or ephemeral SSH keys: the README compares them, strengths included."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What about GCP or Azure?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "GCP is experimental: with gcp_projects in hop's configuration, hop lists the Compute Engine instances of your projects and opens shells through IAP with gcloud, without the rest of what it does on AWS yet. Azure is not supported. Tell us what you need in the GCP and Azure discussion."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is it free?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes, MIT licensed and open source. If it saves you time, you can buy me a coffee."
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
 <style>
 :root {
   color-scheme: light dark;
