@@ -33,6 +33,8 @@ Not supported yet: ECS or EKS sessions, ephemeral SSH keys, a VPN-like tunnel, o
 - [RDS and private hosts](https://morganseznec.github.io/hop/rds-tunnel-ssm.html): Forward a local port to a database in a private subnet, through an instance found by name.
 - [start-session by name](https://morganseznec.github.io/hop/ssm-start-session-by-name.html): What aws ssm start-session does, without the instance ID, the profile or the region.
 - [hop and aws-gate](https://morganseznec.github.io/hop/hop-vs-aws-gate.html): What each Session Manager client does well, and where hop differs.
+- [S3 across accounts](https://morganseznec.github.io/hop/s3-buckets-all-accounts.html): The buckets of every profile in one list: find a file, download or upload it, without the account.
+- [GCP through IAP](https://morganseznec.github.io/hop/gcp-iap-ssh.html): Compute Engine instances of your projects next to EC2, and a shell through IAP. Experimental.
 
 ## Docs
 

@@ -160,6 +160,8 @@ ssh -p 8022 -o HostKeyAlias=acme-p-tools ec2-user@localhost</pre><button class="
 <li><a href="rds-tunnel-ssm.html">Reach RDS and private hosts through Session Manager port forwarding<span>Reach a private RDS database or internal service from your laptop through AWS SSM port forwarding, by the name of an EC2 instance. No bastion, no SSH keys.</span></a></li>
 <li><a href="ssm-start-session-by-name.html">aws ssm start-session, by instance name<span>aws ssm start-session needs an instance ID, a profile and a region. hop finds the EC2 instance by name across every AWS profile and opens the same shell.</span></a></li>
 <li><a href="hop-vs-aws-gate.html">hop and aws-gate, side by side<span>How hop compares with aws-gate, aws-ssm-tools, taws and aws ssm start-session for reaching EC2 through Session Manager: what each one does well.</span></a></li>
+<li><a href="s3-buckets-all-accounts.html">S3 buckets across every AWS account, from one command<span>List the S3 buckets of every AWS profile in one place, find a file in a bucket, and download or upload it without naming the account or the region.</span></a></li>
+<li><a href="gcp-iap-ssh.html">Compute Engine shells through IAP, by instance name<span>Find Compute Engine instances across your GCP projects by name, and open a shell through IAP with gcloud. No external IP, no bastion. Experimental, next to AWS.</span></a></li>
       </ul>
     </section>
   </article>
