@@ -134,8 +134,10 @@ hop s3 ls -R acme-p-logs/ error 2026-11</pre><button class="copy" type="button" 
     <p>The options are those of <code>ls</code> and combine: <code>-l</code>, <code>-h</code>, <code>-a</code>, <code>-R</code>, <code>-t</code>, <code>-S</code>, and <code>--json</code> for scripts. In zsh, quote patterns, or load hop's integration (<code>eval "$(hop init zsh)"</code>).</p>
     <h3>Download and upload</h3>
 <div class="block"><pre id="c16">hop s3 pull 'acme-p-logs/2026/11/*.gz' logs/
+hop s3 pull acme-p-logs/2026/11/app.{17,18}.log
 hop s3 push ./dump.sql.gz acme-p-backups/db/</pre><button class="copy" type="button" data-copy="#c16" aria-label="Copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button></div>
     <ul>
+      <li>Several keys, or a pattern, download several objects, each under its own name. Braces are the shell's: written between quotes they reach hop as they are, and hop says to use <code>app.1[78].log</code> instead.</li>
       <li>A large object comes down in ranges of 8 MB, five at a time, into a temporary file renamed once complete. hop compares the size, and the checksum S3 holds for the object when there is one.</li>
       <li>A file of 16 MB or more goes up as a multipart upload, aborted if it fails or is interrupted, so no part stays in the bucket.</li>
       <li>hop never replaces an object without asking: without a terminal it refuses unless <code>--force</code> is given, and S3 itself refuses the write if the object appeared meanwhile.</li>

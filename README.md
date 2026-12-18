@@ -574,8 +574,12 @@ hop: 1.2 MB received, CRC64NVME matches on both sides
   one; otherwise it says that only the size was checked (an object sent without a
   checksum, or in parts by a tool that kept only a checksum of its parts). A key with
   a pattern downloads every object of that prefix that fits, each under its own name,
-  into a directory: `hop s3 pull 'acme-p-logs/2026/11/*.gz' logs/`. hop says how many
-  and how much first, and asks when there are several.
+  into a directory: `hop s3 pull 'acme-p-logs/2026/11/*.gz' logs/`. Several keys do
+  the same, such as those the shell writes for braces outside quotes:
+  `hop s3 pull acme-p-logs/2026/11/app.{17,18}.log`. Between quotes the shell leaves
+  braces as they are, and hop does not expand them: hop says so, and gives the
+  pattern that takes the same objects (`app.1[78].log`). hop says how many and how
+  much first, and asks when there are several.
 - **Upload.** `hop s3 push <local-file> <bucket>[/<key>]` sends a file of 16 MB or
   more as a multipart upload, in parts of 8 MB, five at a time, and aborts it when it
   fails or is interrupted, so no part stays in the bucket. A key that ends with `/`

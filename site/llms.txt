@@ -21,7 +21,7 @@ hop runs on macOS, Linux and Windows, amd64 and arm64. It needs the AWS Session 
 - Port forwarding, also to hosts behind the instance (RDS, internal services): `hop tunnel tools 5432 15432 --host db.internal`.
 - ssh, scp, rsync, git and editors' remote mode by instance name, through Session Manager: `hop init ssh >> ~/.ssh/config`, then `ssh ec2-user@tools.hop`.
 - Copy files without SSH, with a SHA-256 check: `hop push ./app.conf tools /etc/app.conf`, `hop pull tools /var/log/app.log`. Large uploads go through a relay S3 bucket; the instance needs no S3 permission.
-- S3 across accounts: `hop s3` opens a picker over the buckets of every profile; `hop s3 ls`, `hop s3 ls -R logs/ error '*.gz'`, `hop s3 pull logs/2026/app.log`, `hop s3 push dump.sql backups/db/`. No account or region to give; objects are copied in parallel parts and never replaced without a yes.
+- S3 across accounts: `hop s3` opens a picker over the buckets of every profile; `hop s3 ls`, `hop s3 ls -R logs/ error '*.gz'`, `hop s3 pull logs/2026/app.log`, `hop s3 pull logs/2026/app.{17,18}.log`, `hop s3 push dump.sql backups/db/`. No account or region to give; objects are copied in parallel parts and never replaced without a yes.
 - GCP (experimental): with `gcp_projects` in the configuration, hop lists Compute Engine instances of your GCP projects and opens a shell through IAP with `gcloud compute ssh --tunnel-through-iap`.
 - Health check of the local AWS setup: `hop doctor` (expired tokens, long-lived keys, duplicate profiles, unlogged accounts).
 

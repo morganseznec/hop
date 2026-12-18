@@ -3,7 +3,7 @@
 # BusyBox: nothing an image scanner can flag but the two binaries themselves. Build
 # images are Alpine, pinned by digest; Dependabot proposes the updates.
 
-FROM --platform=$BUILDPLATFORM golang:1.27.4-alpine3.24@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS hop
+FROM --platform=$BUILDPLATFORM golang:1.27.5-alpine3.24@sha256:73ccbb50bd7aee45389a12248d61e76f144a841429551fd6208201b535b09868 AS hop
 ARG TARGETOS TARGETARCH VERSION=dev
 WORKDIR /src
 COPY go.mod go.sum ./
@@ -16,7 +16,7 @@ RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath \
 
 # The plugin is built from its tagged sources rather than taken from AWS's packages:
 # a static binary, the current Go toolchain, and a commit checked below.
-FROM --platform=$BUILDPLATFORM golang:1.27.4-alpine3.24@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS plugin
+FROM --platform=$BUILDPLATFORM golang:1.27.5-alpine3.24@sha256:73ccbb50bd7aee45389a12248d61e76f144a841429551fd6208201b535b09868 AS plugin
 ARG TARGETOS TARGETARCH
 ARG PLUGIN_TAG=1.2.896.0
 ARG PLUGIN_COMMIT=6430675a44032a551be1937fb27a2d3fdfeb27f7
@@ -33,7 +33,7 @@ RUN mkdir -p /gopath/src/github.com/aws/session-manager-plugin \
 
 # The files of the final image: certificates, a passwd entry for the non-root user,
 # its home, and /tmp. The certificates come from Alpine's package, upgraded first.
-FROM --platform=$BUILDPLATFORM golang:1.27.4-alpine3.24@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS rootfs
+FROM --platform=$BUILDPLATFORM golang:1.27.5-alpine3.24@sha256:73ccbb50bd7aee45389a12248d61e76f144a841429551fd6208201b535b09868 AS rootfs
 RUN apk upgrade --no-cache \
  && apk add --no-cache ca-certificates \
  && mkdir -p /rootfs/etc/ssl/certs /rootfs/home/hop/.aws /rootfs/tmp/hop \
