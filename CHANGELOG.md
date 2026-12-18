@@ -8,7 +8,8 @@ All notable changes to hop are listed here. The format follows
 
 ## [0.11.0] - 2026-12-18
 
-`hop s3 pull` downloads several objects in one command.
+`hop s3 pull` downloads several objects in one command, and hop is built with Go
+1.27.5.
 
 ### Added
 
@@ -20,6 +21,13 @@ All notable changes to hop are listed here. The format follows
 - A key with braces that reached hop as it was (quoted: the shell expands braces only
   outside quotes) is no longer just "no such object": hop says why, and gives the
   pattern that takes the same objects when there is one (`app.1[78].log`).
+
+### Security
+
+- Built with Go 1.27.5, which fixes six vulnerabilities of the standard library in
+  `net/http`, `mime` and `encoding/json` (CVE-2026-97044, CVE-2026-97047,
+  CVE-2026-97048, CVE-2026-97049, CVE-2026-97050, CVE-2026-97053), the Docker image
+  included.
 
 ## [0.10.1] - 2026-12-02
 
