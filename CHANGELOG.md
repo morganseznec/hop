@@ -6,6 +6,21 @@ All notable changes to hop are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-18
+
+`hop s3 pull` downloads several objects in one command.
+
+### Added
+
+- `hop s3 pull` downloads several objects in one command: several keys, as the shell
+  writes `acme-logs/2026/11/app.{17,18}.log`, mixed with patterns, into the current
+  directory or the one given last. hop refused more than one key, and took the second
+  for the local path. A key that is not there is reported and left out; the others
+  come, and hop fails at the end.
+- A key with braces that reached hop as it was (quoted: the shell expands braces only
+  outside quotes) is no longer just "no such object": hop says why, and gives the
+  pattern that takes the same objects when there is one (`app.1[78].log`).
+
 ## [0.10.1] - 2026-12-02
 
 The Docker image is built from scratch, and every dependency is up to date.
@@ -475,7 +490,8 @@ First release.
   and Arch Linux packages, and a hardened Alpine image on GHCR. The Homebrew cask
   came with v0.1.1.
 
-[Unreleased]: https://github.com/morganseznec/hop/compare/v0.10.1...HEAD
+[Unreleased]: https://github.com/morganseznec/hop/compare/v0.11.0...HEAD
+[0.11.0]: https://github.com/morganseznec/hop/compare/v0.10.1...v0.11.0
 [0.10.1]: https://github.com/morganseznec/hop/compare/v0.10.0...v0.10.1
 [0.10.0]: https://github.com/morganseznec/hop/compare/v0.9.2...v0.10.0
 [0.9.2]: https://github.com/morganseznec/hop/compare/v0.9.1...v0.9.2

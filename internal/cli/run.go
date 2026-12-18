@@ -304,7 +304,7 @@ instead: see hop s3 pull.`,
   hop pull s3://acme-logs/2026/app.log            from a bucket (see hop s3 pull)`,
 		Args: func(cmd *cobra.Command, args []string) error {
 			if len(args) > 0 && bucket.HasScheme(args[0]) {
-				return cobra.RangeArgs(1, 2)(cmd, args)
+				return cobra.MinimumNArgs(1)(cmd, args)
 			}
 			return cobra.MinimumNArgs(2)(cmd, args)
 		},

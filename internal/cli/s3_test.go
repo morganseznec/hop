@@ -604,7 +604,8 @@ func TestS3PullChecksBeforeResolving(t *testing.T) {
 	if _, _, err := runHop(t, "pull", "tools"); err == nil || !strings.Contains(err.Error(), "requires at least 2 arg(s)") {
 		t.Errorf("hop pull tools: %v", err)
 	}
-	if _, _, err := runHop(t, "pull", "s3://a/b", "c", "d"); err == nil || !strings.Contains(err.Error(), "accepts between 1 and 2 arg(s)") {
+	// From a bucket, every argument but a local directory is an object to check.
+	if _, _, err := runHop(t, "pull", "s3://a/b", "c", "d"); err == nil || err.Error() != "d is neither an object (bucket/key) nor a directory here" {
 		t.Errorf("hop pull s3://a/b c d: %v", err)
 	}
 }

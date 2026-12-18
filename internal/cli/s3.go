@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"path"
 	"path/filepath"
 	"slices"
 	"sort"
@@ -526,7 +527,7 @@ const s3PullShort = "Download an object from a bucket and check it"
 
 func newS3Pull(f *filters) *cobra.Command {
 	return &cobra.Command{
-		Use:   "pull <bucket>/<key|pattern> [local-path]",
+		Use:   "pull <bucket>/<key|pattern>... [local-path]",
 		Short: s3PullShort,
 		Long: s3PullShort + `.
 
@@ -548,12 +549,19 @@ its parts). An archived object (Glacier) must be restored first.
 A key with a wildcard (* ? [abc]) downloads every object of that prefix that fits it,
 each under its own name, into the current directory or the one given:
 hop s3 pull 'acme-logs/2026/11/*.gz' logs/. hop says how many and how much first, and
-asks when there are several.`,
+asks when there are several.
+
+Several keys download several objects, in the same way: hop s3 pull a.log b.log logs/,
+or the keys a shell writes for braces outside quotes, acme-logs/app.{17,18}.log. The
+shell does not expand braces between quotes, and hop does not either: a quoted key with
+braces is not found, and hop says how to write it. A key that is not there is said
+and left out; the others come, and hop fails at the end.`,
 		Example: `  hop s3 pull acme-logs/2026/app.log                 to ./app.log
   hop s3 pull acme-logs/2026/app.log logs/           to logs/app.log
   hop s3 pull 'acme-logs/2026/11/*.gz' logs/         every .gz of that prefix
+  hop s3 pull acme-logs/2026/11/app.{17,18}.log      two objects, to .
   hop s3 pull -p acme-prod s3://acme-backups/db.sql.gz /tmp/prod.sql.gz`,
-		Args: cobra.RangeArgs(1, 2),
+		Args: cobra.MinimumNArgs(1),
 		ValidArgsFunction: func(cmd *cobra.Command, args []string, toComplete string) ([]string, cobra.ShellCompDirective) {
 			if len(args) == 0 {
 				return completeBuckets(f, 0)(cmd, args, toComplete)
@@ -566,26 +574,22 @@ asks when there are several.`,
 	}
 }
 
-// runS3Pull downloads the object args[0] names, to args[1] when given: it serves
-// "hop s3 pull" and "hop pull s3://...".
+// runS3Pull downloads the objects the arguments name, to the local path that may
+// follow them (see splitS3Pull): it serves "hop s3 pull" and "hop pull s3://...".
 func runS3Pull(cmd *cobra.Command, f *filters, args []string) error {
-	loc, err := bucket.Parse(args[0])
-	switch {
-	case err != nil:
+	sources, local := splitS3Pull(args)
+	if last := sources[len(sources)-1]; len(sources) > 2 && !bucket.HasScheme(last) {
+		// Most likely a directory not made yet, rather than a key.
+		if _, err := checkS3Source(last); err != nil {
+			return fmt.Errorf("%s is neither an object (bucket/key) nor a directory here", last)
+		}
+	}
+	if len(sources) > 1 || bucket.HasMeta(sources[0]) {
+		return runS3PullMany(cmd, f, sources, local)
+	}
+	loc, err := checkS3Source(sources[0])
+	if err != nil {
 		return err
-	case loc.Bucket == "":
-		return fmt.Errorf("no bucket in %q: expected bucket/key", args[0])
-	case bucket.HasMeta(loc.Bucket):
-		return fmt.Errorf("a pattern in the bucket name is for hop s3 ls: name the bucket, and put the pattern in the key (%s)", "bucket/2026/*.log")
-	case loc.Key == "" || strings.HasSuffix(loc.Key, "/"):
-		return fmt.Errorf("%s names a prefix, not an object: hop s3 ls %s lists what it holds", args[0], args[0])
-	}
-	local := ""
-	if len(args) == 2 {
-		local = args[1]
-	}
-	if bucket.HasMeta(loc.Key) {
-		return runS3PullMany(cmd, f, args[0], loc, local)
 	}
 	// Before the picker, a question or a sign-in, which would all be for nothing.
 	target, err := pullTarget(loc.Key, local)
@@ -597,12 +601,53 @@ func runS3Pull(cmd *cobra.Command, f *filters, args []string) error {
 		return err
 	}
 	ctx := cmd.Context()
-	b, cfg, err := a.reachBucket(ctx, nameOf(args[0], loc.Bucket), forDownload)
+	b, cfg, err := a.reachBucket(ctx, nameOf(sources[0], loc.Bucket), forDownload)
 	if err != nil {
 		return err
 	}
 	loc.Bucket = b.Name
 	return a.download(ctx, cfg, b, loc, target)
+}
+
+// splitS3Pull tells the objects from the local path, among the arguments of a pull
+// from a bucket. One argument is an object. With two, the second is the local file or
+// directory, as it always was, except when it reads as the brace of the first: s3://,
+// or the same bucket and prefix, which is not a directory here. With three or more,
+// the last is local only when it is a directory here (or ends with /): otherwise
+// every argument is an object.
+func splitS3Pull(args []string) (sources []string, local string) {
+	n := len(args)
+	if n < 2 {
+		return args, ""
+	}
+	last := args[n-1]
+	switch {
+	case bucket.HasScheme(last) || bucket.HasMeta(last):
+		return args, ""
+	case isDir(last) || strings.HasSuffix(last, "/") || strings.HasSuffix(last, string(filepath.Separator)):
+		return args[:n-1], last
+	case n > 2:
+		return args, ""
+	case path.Dir(last) == path.Dir(args[0]) && !isDir(filepath.Dir(last)):
+		return args, ""
+	}
+	return args[:1], last
+}
+
+// checkS3Source parses a place to download from, and refuses what names no object.
+func checkS3Source(arg string) (bucket.Location, error) {
+	loc, err := bucket.Parse(arg)
+	switch {
+	case err != nil:
+		return loc, err
+	case loc.Bucket == "":
+		return loc, fmt.Errorf("no bucket in %q: expected bucket/key", arg)
+	case bucket.HasMeta(loc.Bucket):
+		return loc, fmt.Errorf("a pattern in the bucket name is for hop s3 ls: name the bucket, and put the pattern in the key (%s)", "bucket/2026/*.log")
+	case loc.Key == "" || strings.HasSuffix(loc.Key, "/"):
+		return loc, fmt.Errorf("%s names a prefix, not an object: hop s3 ls %s lists what it holds", arg, arg)
+	}
+	return loc, nil
 }
 
 // download fetches the object loc of the bucket b to the file target, and says what it
@@ -614,7 +659,7 @@ func (a *app) download(ctx context.Context, cfg aws.Config, b inventory.Bucket, 
 	p.clear()
 	if err != nil {
 		if errors.Is(err, bucket.ErrNotFound) {
-			hint("hop s3 ls %s/%s lists what is there", loc.Bucket, printable(loc.Key[:strings.LastIndex(loc.Key, "/")+1]))
+			notFoundHint(loc)
 		}
 		return err
 	}
@@ -800,51 +845,147 @@ func (a *app) upload(ctx context.Context, cfg aws.Config, b inventory.Bucket, lo
 	return nil
 }
 
-// runS3PullMany downloads every object of one prefix that fits the pattern in the key
-// of a place ("acme-logs/2026/*.log"), into a directory, each under its own name.
-func runS3PullMany(cmd *cobra.Command, f *filters, arg string, loc bucket.Location, dir string) error {
-	prefix, pattern := bucket.SplitPattern(loc.Key)
-	if strings.Contains(pattern, "/") {
-		return fmt.Errorf("the pattern %q spans several levels: hop s3 pull takes the objects of one prefix at a time (hop s3 ls '%s' shows what it matches)", pattern, arg)
+// runS3PullMany downloads several objects into a directory, each under its own name:
+// the keys given, as a shell expands braces, and in place of a key with a pattern
+// ("acme-logs/2026/*.log"), every object of its prefix that fits it. A key that is not
+// there is said and left out: the others come, and the command fails at the end.
+func runS3PullMany(cmd *cobra.Command, f *filters, sources []string, dir string) error {
+	type source struct {
+		arg     string
+		loc     bucket.Location
+		pattern string
+		filter  bucket.Filter
 	}
-	filter, err := bucket.NewFilter(pattern, nil)
-	if err != nil {
-		return err
+	var srcs []source
+	patterns := 0
+	// Before the picker, a question or a sign-in, which would all be for nothing.
+	for _, arg := range sources {
+		loc, err := checkS3Source(arg)
+		if err != nil {
+			return err
+		}
+		s := source{arg: arg, loc: loc}
+		if bucket.HasMeta(loc.Key) {
+			prefix, pattern := bucket.SplitPattern(loc.Key)
+			if strings.Contains(pattern, "/") {
+				return fmt.Errorf("the pattern %q spans several levels: hop s3 pull takes the objects of one prefix at a time (hop s3 ls '%s' shows what it matches)", pattern, arg)
+			}
+			filter, err := bucket.NewFilter(pattern, nil)
+			if err != nil {
+				return err
+			}
+			s.loc.Key, s.pattern, s.filter = prefix, pattern, filter
+			patterns++
+		}
+		srcs = append(srcs, s)
 	}
 	if dir == "" {
 		dir = "."
 	}
-	// Before the picker, a question or a sign-in, which would all be for nothing.
 	if st, err := os.Stat(dir); err != nil || !st.IsDir() {
-		return fmt.Errorf("%s is not a directory: the objects a pattern matches need one to land in", dir)
+		if patterns == len(srcs) {
+			return fmt.Errorf("%s is not a directory: the objects a pattern matches need one to land in", dir)
+		}
+		return fmt.Errorf("%s is not a directory: several objects need one to land in", dir)
 	}
 	a, err := newApp(*f)
 	if err != nil {
 		return err
 	}
 	ctx := cmd.Context()
-	b, cfg, err := a.reachBucket(ctx, nameOf(arg, loc.Bucket), forDownload)
-	if err != nil {
-		return err
+
+	type reached struct {
+		b   inventory.Bucket
+		cfg aws.Config
 	}
-	loc.Bucket, loc.Key = b.Name, prefix
-	objs, err := bucket.List(ctx, cfg, loc, false, nil)
-	if err != nil {
-		return err
+	type object struct {
+		reached
+		key  string
+		size int64
 	}
-	var found []bucket.Object
+	buckets := map[bucketName]reached{}
+	var found, missing []object
+	seen := map[string]bool{}
 	size := int64(0)
-	for _, o := range objs {
-		if !o.Prefix && filter.Match(strings.TrimPrefix(o.Key, prefix)) {
+	add := func(o object) {
+		if id := o.b.Name + "/" + o.key; !seen[id] {
+			seen[id] = true
 			found = append(found, o)
-			size += o.Size
+			size += o.size
 		}
 	}
-	place := printable(loc.String() + pattern)
-	if len(found) == 0 {
-		return fmt.Errorf("no object matches %s", place)
+	for _, s := range srcs {
+		name := nameOf(s.arg, s.loc.Bucket)
+		r, ok := buckets[name]
+		if !ok {
+			b, cfg, err := a.reachBucket(ctx, name, forDownload)
+			if err != nil {
+				return err
+			}
+			r = reached{b, cfg}
+			buckets[name] = r
+		}
+		loc := bucket.Location{Bucket: r.b.Name, Key: s.loc.Key}
+		if s.pattern == "" {
+			hctx, cancel := context.WithTimeout(ctx, 15*time.Second)
+			cur, err := bucket.Head(hctx, r.cfg, loc)
+			cancel()
+			switch {
+			case ctx.Err() != nil:
+				return ctx.Err()
+			case errors.Is(err, bucket.ErrNotFound):
+				missing = append(missing, object{reached: r, key: loc.Key})
+			case err != nil:
+				return err
+			default:
+				add(object{r, loc.Key, cur.Size})
+			}
+			continue
+		}
+		objs, err := bucket.List(ctx, r.cfg, loc, false, nil)
+		if err != nil {
+			return err
+		}
+		matched := 0
+		for _, o := range objs {
+			if !o.Prefix && s.filter.Match(strings.TrimPrefix(o.Key, loc.Key)) {
+				add(object{r, o.Key, o.Size})
+				matched++
+			}
+		}
+		if matched == 0 {
+			return fmt.Errorf("no object matches %s", printable(loc.String()+s.pattern))
+		}
 	}
-	what := fmt.Sprintf("%s (%s) matching %s", plural(len(found), "object"), byteSize(size), place)
+	for _, o := range missing {
+		loc := bucket.Location{Bucket: o.b.Name, Key: o.key}
+		warn("no such object: %s", printable(loc.String()))
+		notFoundHint(loc)
+	}
+	if len(found) == 0 {
+		return fmt.Errorf("none of the %s given is in the bucket", plural(len(srcs), "object"))
+	}
+
+	// Each lands under its own name: two of the same name would land on each other.
+	targets := make([]string, len(found))
+	from := map[string]string{}
+	for i, o := range found {
+		t, err := pullTarget(o.key, dir)
+		if err != nil {
+			return err
+		}
+		place := printable(bucket.Location{Bucket: o.b.Name, Key: o.key}.String())
+		if other, ok := from[t]; ok {
+			return fmt.Errorf("%s and %s would both land in %s: download them one at a time", other, place, t)
+		}
+		from[t] = place
+		targets[i] = t
+	}
+
+	what := fmt.Sprintf("%s (%s)", plural(len(found), "object"), byteSize(size))
+	if len(srcs) == 1 {
+		what += " matching " + printable(bucket.Location{Bucket: found[0].b.Name, Key: srcs[0].loc.Key}.String()+srcs[0].pattern)
+	}
 	// Several files land at once, and replace those of the same name: worth a look
 	// first, where somebody can answer.
 	if len(found) > 1 && stdinTTY && stderrTTY {
@@ -855,16 +996,19 @@ func runS3PullMany(cmd *cobra.Command, f *filters, arg string, loc bucket.Locati
 		info("%s", what)
 	}
 	for i, o := range found {
-		target, err := pullTarget(o.Key, dir)
-		if err == nil {
-			err = a.download(ctx, cfg, b, bucket.Location{Bucket: b.Name, Key: o.Key}, target)
-		}
-		if err != nil {
+		if err := a.download(ctx, o.cfg, o.b, bucket.Location{Bucket: o.b.Name, Key: o.key}, targets[i]); err != nil {
 			return fmt.Errorf("%w (%d of %s downloaded)", err, i, plural(len(found), "object"))
 		}
 	}
 	if len(found) > 1 {
 		info("%s downloaded to %s", plural(len(found), "object"), dir)
+	}
+	if len(missing) > 0 {
+		var names []string
+		for _, o := range missing {
+			names = append(names, printable(bucket.Location{Bucket: o.b.Name, Key: o.key}.String()))
+		}
+		return fmt.Errorf("%d of the %s given not found: %s", len(missing), plural(len(srcs), "object"), strings.Join(names, ", "))
 	}
 	return nil
 }
