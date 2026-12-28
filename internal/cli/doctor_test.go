@@ -123,7 +123,7 @@ func TestDiagnose(t *testing.T) {
 	}{
 		{"session-manager-plugin not found", lvlCrit, "", strings.Join(pluginFix(runtime.GOOS, false), "\n")},
 		{"aws CLI not found", lvlInfo, "", ""},
-		{"zsh completion not set up", lvlInfo, "", "hop init zsh"},
+		{"zsh integration not set up: patterns (*, ?, [...]) need quotes", lvlWarn, "no matches found", "hop init zsh"},
 		{"commented-out keys left in credentials (1 line)", lvlWarn, "", ""},
 		{"profile acme-data defined twice: SSO in config, keys in credentials", lvlWarn, "", "[acme-data]"},
 		// Only the keys of the credentials file: not acme-prod, refused in ap-east-1.
@@ -262,18 +262,37 @@ func TestPluginFix(t *testing.T) {
 
 func TestDiagnoseZshrc(t *testing.T) {
 	for _, c := range []struct {
-		zshrc string
-		want  bool
+		zshrc, shell string
+		want         bool
 	}{
-		{"eval \"$(hop init zsh)\"\n", false},
-		{"eval \"$(hop init zsh --alias ssm)\"\n", false},
-		{"", false}, // no .zshrc: zsh is probably not the shell
-		{"export EDITOR=vi\n", true},
+		{"eval \"$(hop init zsh)\"\n", "/bin/zsh", false},
+		{"eval \"$(hop init zsh --alias ssm)\"\n", "/bin/zsh", false},
+		{"# eval \"$(hop init zsh)\"\n", "/bin/zsh", true},
+		{"export EDITOR=vi\n", "/bin/zsh", true},
+		{"export EDITOR=vi\n", "/bin/bash", true},
+		// No .zshrc: the shell of the account tells whether zsh is in use.
+		{"", "/bin/zsh", true},
+		{"", "/bin/bash", false},
+		{"", "", false},
 	} {
 		a := doctorApp(t, c.zshrc)
-		if _, got := findingByTitle(a.diagnose(), "zsh completion not set up"); got != c.want {
-			t.Errorf("%q: finding %v, want %v", c.zshrc, got, c.want)
+		t.Setenv("SHELL", c.shell)
+		if _, got := findingByTitle(a.diagnose(), "zsh integration not set up"); got != c.want {
+			t.Errorf("%q, SHELL=%s: finding %v, want %v", c.zshrc, c.shell, got, c.want)
 		}
+	}
+
+	// ZDOTDIR moves .zshrc: the one of the home directory is not read.
+	a := doctorApp(t, "export EDITOR=vi\n")
+	dir := t.TempDir()
+	t.Setenv("ZDOTDIR", dir)
+	t.Setenv("SHELL", "/bin/zsh")
+	if x, got := findingByTitle(a.diagnose(), "zsh integration not set up"); !got || !strings.Contains(strings.Join(x.fix, "\n"), "$ZDOTDIR/.zshrc") {
+		t.Errorf("ZDOTDIR without .zshrc: %v %+v", got, x)
+	}
+	os.WriteFile(filepath.Join(dir, ".zshrc"), []byte("eval \"$(hop init zsh)\"\n"), 0o600)
+	if _, got := findingByTitle(a.diagnose(), "zsh integration not set up"); got {
+		t.Error("ZDOTDIR with the integration: reported missing")
 	}
 }
 
