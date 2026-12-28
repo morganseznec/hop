@@ -6,6 +6,29 @@ All notable changes to hop are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.11.1] - 2026-12-28
+
+hop says when its zsh integration is missing, and `hop push` explains a refused
+download again with the `curl` of macOS 27.3.
+
+### Changed
+
+- Homebrew says, at install and at each upgrade, which line to add to `~/.zshrc` for
+  hop's zsh integration, and why: without it, zsh stops on "no matches found" at an
+  unquoted pattern (`hop pull tools /var/log/*.log`) before hop runs.
+- `hop doctor` warns that patterns need quotes when the zsh integration is missing. It
+  only noted "zsh completion not set up".
+
+### Fixed
+
+- `hop doctor` said nothing of the zsh integration when there was no `~/.zshrc`, and
+  took a commented-out line for the integration. It now reads `$SHELL` in the first
+  case, and looks in `$ZDOTDIR` when it is set.
+- `hop push` through a relay bucket, to an instance whose `curl` exits 0 after a failed
+  download (macOS 27.3, when `--retry` is given), said that the file downloaded was not
+  the one sent. It now reads the HTTP status, and says that S3 refused the download or
+  that the instance cannot reach it. The file in place was never touched.
+
 ## [0.11.0] - 2026-12-18
 
 `hop s3 pull` downloads several objects in one command, and hop is built with Go
@@ -498,7 +521,8 @@ First release.
   and Arch Linux packages, and a hardened Alpine image on GHCR. The Homebrew cask
   came with v0.1.1.
 
-[Unreleased]: https://github.com/morganseznec/hop/compare/v0.11.0...HEAD
+[Unreleased]: https://github.com/morganseznec/hop/compare/v0.11.1...HEAD
+[0.11.1]: https://github.com/morganseznec/hop/compare/v0.11.0...v0.11.1
 [0.11.0]: https://github.com/morganseznec/hop/compare/v0.10.1...v0.11.0
 [0.10.1]: https://github.com/morganseznec/hop/compare/v0.10.0...v0.10.1
 [0.10.0]: https://github.com/morganseznec/hop/compare/v0.9.2...v0.10.0

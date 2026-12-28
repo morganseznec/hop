@@ -42,6 +42,8 @@ func isolate(t *testing.T) string {
 	home := t.TempDir()
 	for k, v := range map[string]string{
 		"HOME":                        home,
+		"SHELL":                       "/bin/bash",
+		"ZDOTDIR":                     "",
 		"USERPROFILE":                 home,
 		"APPDATA":                     filepath.Join(home, "AppData", "Roaming"),
 		"LOCALAPPDATA":                filepath.Join(home, "AppData", "Local"),

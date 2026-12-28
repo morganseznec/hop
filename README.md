@@ -243,7 +243,8 @@ eval "$(hop init zsh)"
 In zsh, this also runs hop under `noglob`: a pattern such as `acme-*` or `*.log`
 reaches hop as typed, instead of being expanded against the files of the current
 directory, or refused with `no matches found`. hop reads patterns itself, the files of
-`hop s3 push` included.
+`hop s3 push` included. Homebrew does not edit `~/.zshrc`: add the line yourself, once.
+`hop doctor` says when it is missing.
 
 bash, in `~/.bashrc` (with the `bash-completion` package when it is installed, without
 it otherwise):

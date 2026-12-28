@@ -510,7 +510,7 @@ details p a { color: var(--mint); }
       </div>
       <div class="panel" role="tabpanel" id="pan-mac" aria-labelledby="tab-mac">
         <div class="block"><pre id="c-mac">brew install --cask morganseznec/tap/hop-cli</pre><button class="copy" type="button" data-copy="#c-mac" aria-label="Copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button></div>
-        <p>Installs the <code>hop</code> command and <code>session-manager-plugin</code>. Use the full name the first time: Homebrew's main repository has an unrelated <code>hop</code> cask.</p>
+        <p>Installs the <code>hop</code> command and <code>session-manager-plugin</code>. Use the full name the first time: Homebrew's main repository has an unrelated <code>hop</code> cask. In zsh, also add <code>eval "$(hop init zsh)"</code> to <code>~/.zshrc</code>: patterns such as <code>*.log</code> then reach hop without quotes.</p>
       </div>
       <div class="panel" role="tabpanel" id="pan-linux" aria-labelledby="tab-linux" hidden>
         <div class="block"><pre id="c-linux"><span class="t-d"># Debian, Ubuntu</span>

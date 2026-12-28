@@ -1,10 +1,13 @@
 package cli
 
 import (
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"slices"
 	"sort"
@@ -42,7 +45,7 @@ func newDoctor(f *filters) *cobra.Command {
 
 Makes no network calls: reads the AWS config and credentials files, the SSO token
 cache, hop's configuration and the last inventory. It checks session-manager-plugin
-(1.2.497.0 or later) and the AWS CLI, then flags expired tokens, keys left in plain
+(1.2.497.0 or later), the AWS CLI and the zsh integration, then flags expired tokens, keys left in plain
 text, profiles defined twice or needing MFA, and accounts that do not log sessions,
 each with the command that fixes it. Run "hop ls" first for an up-to-date session
 logging status.`,
@@ -83,6 +86,35 @@ func printFinding(x finding) {
 	}
 }
 
+// hopInitZsh is the line that loads the zsh integration, unless it is commented out.
+var hopInitZsh = regexp.MustCompile(`(?m)^[^#\n]*hop init zsh`)
+
+// zshIntegration reports the integration missing from .zshrc. Without it, zsh keeps an
+// unquoted pattern for itself and stops on "no matches found" before hop runs: nothing
+// hop prints could say why. Without a .zshrc, only $SHELL tells that zsh is in use.
+func zshIntegration() (finding, bool) {
+	dir, name := os.Getenv("ZDOTDIR"), "$ZDOTDIR/.zshrc"
+	if dir == "" {
+		home, err := os.UserHomeDir()
+		if err != nil {
+			return finding{}, false
+		}
+		dir, name = home, "~/.zshrc"
+	}
+	b, err := os.ReadFile(filepath.Join(dir, ".zshrc"))
+	switch {
+	case err == nil && hopInitZsh.Match(b):
+		return finding{}, false
+	case errors.Is(err, fs.ErrNotExist) && filepath.Base(os.Getenv("SHELL")) != "zsh":
+		return finding{}, false
+	case err != nil && !errors.Is(err, fs.ErrNotExist):
+		return finding{}, false
+	}
+	return finding{lvl: lvlWarn, title: "zsh integration not set up: patterns (*, ?, [...]) need quotes",
+		detail: []string{`without quotes, zsh stops on "no matches found" before hop runs`},
+		fix:    []string{"add to " + name + `, after compinit if it is there: eval "$(hop init zsh)"`, "then open a new terminal"}}, true
+}
+
 func (a *app) diagnose() []finding {
 	var out []finding
 	add := func(x finding) { out = append(out, x) }
@@ -121,11 +153,8 @@ func (a *app) diagnose() []finding {
 			}
 		}
 	}
-	if home, err := os.UserHomeDir(); err == nil {
-		if b, err := os.ReadFile(filepath.Join(home, ".zshrc")); err == nil && !strings.Contains(string(b), "hop init zsh") {
-			add(finding{lvl: lvlInfo, title: "zsh completion not set up",
-				fix: []string{`add to ~/.zshrc, after compinit: eval "$(hop init zsh)"`}})
-		}
+	if x, missing := zshIntegration(); missing {
+		add(x)
 	}
 
 	// --- credentials file -----------------------------------------------------------

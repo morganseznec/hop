@@ -219,6 +219,51 @@ func TestPushViaExplainsWhatTheInstanceCouldNotDo(t *testing.T) {
 	}
 }
 
+// The curl of macOS 27.3 exits 0 after a failure when --retry is given. A curl that
+// always does stands for it, wherever the tests run.
+func TestPushViaDoesNotTrustTheExitCodeOfCurl(t *testing.T) {
+	_, cfg, srv, relay := relayEnv(t)
+	curl, err := exec.LookPath("curl")
+	if err != nil {
+		t.Skip("no curl")
+	}
+	bin := t.TempDir()
+	if err := os.WriteFile(filepath.Join(bin, "curl"), []byte("#!/bin/sh\n"+ShellQuote(curl)+" \"$@\"\nexit 0\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+
+	local, data := payload(t, 1000)
+	dest := filepath.Join(t.TempDir(), "f.bin")
+	os.WriteFile(dest, []byte("the one in place"), 0o600)
+	srv.DenyGet = true
+	_, err = PushVia(context.Background(), cfg, relay, "i-0aaa", local, dest, nil, nil)
+	if err == nil || !strings.Contains(err.Error(), "S3 refused the download (403)") {
+		t.Errorf("refused: %v", err)
+	}
+
+	// No answer at all: nothing listens on port 1.
+	sum := sha256.Sum256(data)
+	cmds, err := fetchScript("http://127.0.0.1:1/x", dest, hex.EncodeToString(sum[:]))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var stderr bytes.Buffer
+	cmd := exec.Command("sh", "-c", strings.Join(cmds, "\n"))
+	cmd.Stderr = &stderr
+	if err := cmd.Run(); err == nil || !strings.Contains(explainFetch(stderr.String()), "the instance cannot reach S3") {
+		t.Errorf("no answer: %v, stderr %q", err, stderr.String())
+	}
+	if b, _ := os.ReadFile(dest); string(b) != "the one in place" {
+		t.Error("the file in place was replaced after a failure")
+	}
+
+	srv.DenyGet = false
+	if _, err := PushVia(context.Background(), cfg, relay, "i-0aaa", local, dest, nil, nil); err != nil {
+		t.Errorf("download that works: %v", err)
+	}
+}
+
 func TestPushViaLeavesTheObjectToAnInstanceStillFetching(t *testing.T) {
 	fastPolls(t)
 	saved := relayWait
@@ -292,7 +337,7 @@ func TestFetchScript(t *testing.T) {
 		// Next to the destination, private, and removed whatever happens.
 		`d=$(umask 077 && mktemp -d "$(dirname "$dst")/.hop-push.XXXXXXXX")`,
 		`trap 'rm -rf "$d"' EXIT`,
-		"curl -fsS --retry 2 -o \"$d/data\" -K - <<'HOP_URL'\nurl = \"https://acme-relay",
+		"curl -fsS --retry 2 -o \"$d/data\" -w '%{http_code}' -K - > \"$d/code\" <<'HOP_URL'\nurl = \"https://acme-relay",
 		"wget -q -O \"$d/data\" -i - <<'HOP_URL'\nhttps://acme-relay",
 		`[ "$got" = ` + want + ` ]`,
 	} {

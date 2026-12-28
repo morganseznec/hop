@@ -200,9 +200,13 @@ func fetchScript(url, dst, want string) ([]string, error) {
 		`: > "$d/data"`,
 		// The URL is read from stdin, not from the command line, where any user of the
 		// instance could read it in the process list while the download runs.
-		`if command -v curl >/dev/null 2>&1; then curl -fsS --retry 2 -o "$d/data" -K - <<'HOP_URL'`,
+		`if command -v curl >/dev/null 2>&1; then curl -fsS --retry 2 -o "$d/data" -w '%{http_code}' -K - > "$d/code" <<'HOP_URL'`,
 		`url = "` + url + `"`,
 		`HOP_URL`,
+		// The curl of macOS 27.3 exits 0 after a failure as soon as --retry is given:
+		// the status it saw (000 without an answer) says what its exit code does not.
+		`code=$(cat "$d/code")`,
+		`[ "$code" = 200 ] || { echo "the download ended with HTTP status $code: $dst is unchanged" >&2; exit 22; }`,
 		`elif command -v wget >/dev/null 2>&1; then wget -q -O "$d/data" -i - <<'HOP_URL'`,
 		url,
 		`HOP_URL`,

@@ -80,6 +80,13 @@ homebrew_casks:
       bash: completions/hop.bash
       zsh: completions/_hop
       fish: completions/hop.fish
+    # Homebrew leaves shell files to their owner: it cannot set noglob, only say how.
+    # Printed at install and at each upgrade, so kept short.
+    caveats: |
+      In zsh, an unquoted pattern (*.log) stops on "no matches found" before hop runs,
+      unless ~/.zshrc loads hop's integration. If this line is not there yet, add it,
+      after compinit if there is one, then open a new terminal:
+        eval "$(hop init zsh)"
     hooks:
       post:
         # The binary is not notarized: clear the quarantine flag Homebrew downloads get.
